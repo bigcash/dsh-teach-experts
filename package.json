@@ -19,7 +19,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "verify": "node verify-merge.mjs && node verify-host.mjs",
+    "verify": "node verify-merge.mjs && node verify-host.mjs && node verify-client-render.mjs",
     "install:skills": "node scripts/install-skills.mjs",
     "patch:core": "bash scripts/apply-core-patch.sh"
   },

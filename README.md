@@ -279,6 +279,7 @@ dsh-teach-experts/
 ├── build.mjs             # 宿主半边抄进 lib/index.js，浏览器半边打成 lib/client.js
 ├── verify-merge.mjs      # 自检：宿主导出形状 + 浏览器两半都挂上（含过渡期）
 ├── verify-host.mjs       # 自检：清单接口、个人信息读写、学情档案、两条自动注入路径
+├── verify-client-render.mjs  # 自检：把「我的」页面真的渲染一遍（jsdom + react-dom）
 ├── lib/
 │   ├── index.js          # 宿主半边（生成物）：清单 + 个人信息 + 学情档案接口 + 自动注入
 │   └── client.js         # 浏览器端 bundle（生成物）
@@ -307,13 +308,17 @@ dsh-teach-experts/
 
 ```sh
 cd dsh-teach-experts
-node build.mjs          # 重新生成 lib/client.js 和 lib/index.js
-node verify-merge.mjs   # 浏览器半边：两个槽位 + 两份文案都挂上
-node verify-host.mjs    # 宿主半边：清单、读写、两条注入路径
+node build.mjs               # 重新生成 lib/client.js 和 lib/index.js
+npm run verify               # 三个自检都跑一遍
 ```
 
-两个自检脚本不依赖 DSH 宿主，直接在 Node 里跑：浏览器半边用一个假的 cordis 上下文
-把插件装一遍，宿主半边用假的连接层把三条路径走一遍。
+三个自检脚本不依赖 DSH 宿主，直接在 Node 里跑：
+
+| 脚本 | 查什么 |
+| --- | --- |
+| `verify-merge.mjs` | 浏览器半边：两个槽位、两份文案都挂上（旧插件还挂着、格子被别人占了也不崩） |
+| `verify-host.mjs` | 宿主半边：清单接口、个人信息读写、学情档案接口、两条自动注入路径 |
+| `verify-client-render.mjs` | 「我的」页面真渲染一遍（jsdom + react-dom）：字段有值、学情档案那一节在 |
 
 ## 现在是怎么上线的
 
