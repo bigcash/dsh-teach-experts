@@ -1,0 +1,108 @@
+/**
+ * 教学专家快捷条的样式。
+ *
+ * 全部走 DSH 的主题 token（`--dsw-alias-*`），所以浅色/深色/二次元皮肤都能自适应。
+ *
+ * 位置：快捷条挂在 `conversation.input.dock` 槽位上，渲染出来是 composer 栈里
+ * 一层 `display: contents` 包裹里的子元素（默认排在工作区行和输入框之间）。
+ * 这里用 flex `order` 把它挪到「探索未至之境」标题下方、工作区行上方：
+ *   - 标题      order 0（DOM 在前，同序时排在快捷条前面）
+ *   - 快捷条    order 0
+ *   - 工作区行  order 1
+ *   - 输入卡    order 2
+ * 非新会话（hero）阶段一律隐藏。
+ *
+ * 选择器里 `div:has(> div > .dsh-教学专家__picker)` 是 composer 栈：它的直接
+ * 子元素里有一层 `display: contents` 包裹，包裹里才是快捷条。
+ * （`:has()` 不能嵌套在 `:has()` 里，所以这里只用一层，靠子代组合器定位。）
+ */
+
+/* 默认不显示：只有新会话界面才露出来。 */
+.dsh-教学专家__picker {
+  display: none;
+}
+
+/*
+ * hero 阶段 = 新会话界面（content 根节点上的 data-content-phase="hero"）。
+ * 快捷条出现，排在标题之后（标题在 DOM 里更靠前，同为 order 0 时它在前）。
+ */
+[data-content-phase='hero'] .dsh-教学专家__picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  width: 100%;
+  padding: 0 16px 0 20px;
+  order: 0;
+}
+
+/* 工作区行：下一个兄弟里带快捷条的那一个，让它排到快捷条之后。 */
+[data-content-phase='hero'] [data-conversation-region='composer'] div:has(> div > .dsh-教学专家__picker) > :has(+ div > .dsh-教学专家__picker) {
+  order: 1;
+}
+
+/* 输入卡：栈里最后一层包裹（display: contents 本身没有盒子，所以排它里面的）。 */
+[data-content-phase='hero'] [data-conversation-region='composer'] div:has(> div > .dsh-教学专家__picker) > :last-child {
+  order: 2;
+}
+
+[data-content-phase='hero'] [data-conversation-region='composer'] div:has(> div > .dsh-教学专家__picker) > :last-child > * {
+  order: 2;
+}
+
+/* 一行小标题。 */
+.dsh-教学专家__label {
+  flex: none;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-tertiary, #a0a0a0);
+  white-space: nowrap;
+}
+
+/* 加载中/为空时的提示。 */
+.dsh-教学专家__hint {
+  flex: none;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-tertiary, #a0a0a0);
+}
+
+/* 专家按钮：横向排布，多了自动换行。 */
+.dsh-教学专家__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dsh-教学专家__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2, #494949);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-1, transparent);
+  color: var(--dsw-alias-label-secondary, #b9b9b9);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+
+.dsh-教学专家__chip:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.06));
+  color: var(--dsw-alias-brand-primary, #4176e6);
+  border-color: var(--dsw-alias-brand-primary, #4176e6);
+}
+
+.dsh-教学专家__chip:active {
+  transform: translateY(0.5px);
+}
+
+/* 点过之后的一个小勾，表示已经加进对话了。 */
+.dsh-教学专家__chipDone {
+  font-size: 11px;
+  color: var(--dsw-alias-brand-primary, #4176e6);
+}

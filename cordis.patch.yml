@@ -1,0 +1,21 @@
+# dsh-teach-experts bundle patch.
+#
+# One row puts the package into the loader, where the client-modules host half
+# finds its `dsh.client` declaration and serves the browser bundle.
+#
+# The browser half registers two things:
+#   - the 教学专家 chip row on the New Session screen (conversation.input.dock);
+#   - the 「我的」 settings page (settings.section).
+# The host half answers:
+#   - GET /api/dsh-teach-experts/skills   — the 教学-* entries of the skill registry;
+#   - GET/POST /api/dsh-teach-experts/profile — the user's teaching details,
+#     which are injected into the context whenever a 教学-* skill runs;
+#   - GET/POST /api/dsh-user-profile/profile — compatibility alias for the
+#     pre-merge plugin (same handler, same data file).
+#
+# The row id is the plugin's Chinese identity (the host half calls itself
+# 教学专家, the browser half ui-教学专家). The package name stays ASCII because
+# npm only accepts URL-friendly ASCII characters as dependency names.
+- insert:
+    - id: ui-教学专家
+      name: "dsh-teach-experts"
