@@ -1,7 +1,7 @@
 /**
  * 合并后的宿主半边自检（临时）：清单接口、读写接口、自动注入三条路径都过一遍。
  */
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -39,6 +39,7 @@ console.log('registered routes:', [...routes.keys()].join(', '))
 if (!routes.has('/api/dsh-teach-experts/skills')) throw new Error('missing skills route')
 if (!routes.has('/api/dsh-teach-experts/profile')) throw new Error('missing profile route')
 if (!routes.has('/api/dsh-user-profile/profile')) throw new Error('missing legacy profile route')
+if (!routes.has('/api/dsh-teach-experts/xueqing')) throw new Error('missing xueqing route')
 
 // ── 清单接口 ──
 const skillsRes = await routes.get('/api/dsh-teach-experts/skills').fetch(new Request('http://x'))
@@ -72,6 +73,21 @@ const legacyPayload = await (await legacyRoute.fetch(new Request('http://x'))).j
 console.log('legacy route    :', JSON.stringify(legacyPayload.value).slice(0, 60))
 if (legacyPayload.value.textbook !== '浙教版') throw new Error('legacy route wrong')
 
+// ── 学情档案：读（还没有时为空） ──
+const xueqingRoute = routes.get('/api/dsh-teach-experts/xueqing')
+const emptyXueqing = await (await xueqingRoute.fetch(new Request('http://x'))).json()
+console.log('xueqing empty   :', JSON.stringify(emptyXueqing.value))
+if (emptyXueqing.value.exists !== false) throw new Error('xueqing should not exist yet')
+if (!emptyXueqing.value.path.endsWith('user-profile/xueqing.md')) throw new Error('xueqing path wrong')
+
+// 技能写回档案之后，接口能读到，注入里也会带上（跨会话）。
+await mkdir(join(dir, 'user-profile'), { recursive: true })
+await writeFile(join(dir, 'user-profile', 'xueqing.md'), '# 学情档案\n\n## 三、当前基线\n\n- 八年级英语：完形填空连续三次得分率低于 60%\n', 'utf8')
+const xueqing = await (await xueqingRoute.fetch(new Request('http://x'))).json()
+console.log('xueqing exists  :', xueqing.value.exists, '| updatedAt:', xueqing.value.updatedAt)
+if (xueqing.value.exists !== true) throw new Error('xueqing not found')
+if (!xueqing.value.text.includes('完形填空')) throw new Error('xueqing content wrong')
+
 // ── 自动注入：用户消息里的 /教学-xxx 手势 ──
 const preStep = handlers.get('agent/pre-step')
 const agent = { id: 'agent-1' }
@@ -82,6 +98,9 @@ console.log('injected text   :', out.messages.at(-1).content[0].text.replace(/\n
 console.log('injected source :', out.messages.at(-1).source.kind, JSON.stringify(out.messages.at(-1).source.sections))
 if (out.messages.length !== 2) throw new Error('profile not injected')
 if (!out.messages.at(-1).content[0].text.includes('学段：初中')) throw new Error('profile text wrong')
+if (!out.messages.at(-1).content[0].text.includes('<learning_profile>')) throw new Error('xueqing not injected')
+if (!out.messages.at(-1).content[0].text.includes('完形填空')) throw new Error('xueqing text wrong')
+if (!out.messages.at(-1).source.sections.some((row) => row.name === '学情档案')) throw new Error('xueqing section missing')
 
 // 没有手势时不注入
 const plain = await preStep({ agent: { id: 'agent-2' }, messages: [{ id: 'm', role: 'user', content: [{ type: 'text', text: '你好' }], source: { kind: 'user' } }], signal: new AbortController().signal }, async () => ({ kind: 'ok', messages: [] }))

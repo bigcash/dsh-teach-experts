@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "title": "春",
+    "subtitle": "初中语文 · 统编版《语文》七年级上册 第一单元",
+    "summary": "《春》以盼春、绘春、赞春三层推进，用五幅春景图与多感官语言写出春的生机。",
+    "basis": "内容从整体感知到局部拆解再到语言品味，是真正的多层嵌套，按内容结构选树形层级。",
+    "layout": "B",
+    "palette": "human",
+    "depth": "skim",
+    "source": "统编版《语文》七年级上册 朱自清《春》",
+    "audience": "七年级学生"
+  },
+  "categories": [
+    {"id": "c1", "name": "整体感知", "note": "标题、作者与情感基调"},
+    {"id": "c2", "name": "结构层次", "note": "盼春—绘春—赞春"},
+    {"id": "c3", "name": "语言特色", "note": "修辞与感官描写"}
+  ],
+  "nodes": [
+    {"id": "n1", "name": "春（朱自清）", "cat": "c1", "parent": null, "importance": "core",
+     "type": "散文", "explain": "借春的描绘表达对生机与希望的赞美。", "source": "全文"},
+    {"id": "n2", "name": "盼春", "cat": "c2", "parent": "n1", "importance": "key",
+     "type": "结构", "explain": "开篇反复呼唤，奠定期盼基调。", "source": "第1段"},
+    {"id": "n3", "name": "绘春", "cat": "c2", "parent": "n1", "importance": "core",
+     "type": "结构", "explain": "主体部分，五幅春景图层层展开。", "source": "第2-7段"},
+    {"id": "n4", "name": "赞春", "cat": "c2", "parent": "n1", "importance": "key",
+     "type": "结构", "explain": "三个比喻收束，由春写到人。", "source": "第8-10段"},
+    {"id": "n5", "name": "语言特色", "cat": "c3", "parent": "n1", "importance": "key",
+     "type": "写法", "explain": "短句、叠词与多感官描写并用。", "source": "全文"},
+    {"id": "n6", "name": "盼春心切", "cat": "c2", "parent": "n2", "importance": "extra",
+     "type": "细节"},
+    {"id": "n7", "name": "春草图", "cat": "c2", "parent": "n3", "importance": "key",
+     "type": "景物", "explain": "小草钻出，人草相映成趣。", "source": "第3段"},
+    {"id": "n8", "name": "春花图", "cat": "c2", "parent": "n3", "importance": "key",
+     "type": "景物", "explain": "花色、花味、蜂蝶，热闹争春。", "source": "第4段"},
+    {"id": "n9", "name": "春风图", "cat": "c2", "parent": "n3", "importance": "key",
+     "type": "景物", "explain": "触觉、嗅觉、听觉写风。", "source": "第5段"},
+    {"id": "n10", "name": "春雨图", "cat": "c2", "parent": "n3", "importance": "key",
+     "type": "景物", "explain": "细密润泽，雨中人事安谧。", "source": "第6段"},
+    {"id": "n11", "name": "迎春图", "cat": "c2", "parent": "n3", "importance": "key",
+     "type": "景物", "explain": "人们抖擞精神，各做各事。", "source": "第7段"},
+    {"id": "n12", "name": "三个比喻", "cat": "c2", "parent": "n4", "importance": "key",
+     "type": "写法", "explain": "娃娃、小姑娘、青年，层层递进。", "source": "第8-10段"},
+    {"id": "n13", "name": "修辞手法", "cat": "c3", "parent": "n5", "importance": "key",
+     "type": "写法", "difficulty": "进阶", "explain": "比喻拟人排比，化静为动。", "source": "全文"},
+    {"id": "n14", "name": "多感官描写", "cat": "c3", "parent": "n5", "importance": "key",
+     "type": "写法", "difficulty": "进阶", "explain": "视觉听觉嗅觉触觉交织。", "source": "第5段"}
+  ],
+  "edges": [
+    {"from": "n2", "to": "n3", "rel": "细化", "confidence": "高", "why": "由盼到看，结构推进"},
+    {"from": "n3", "to": "n4", "rel": "归纳", "confidence": "高", "why": "由景到理，收束升华"},
+    {"from": "n9", "to": "n14", "rel": "应用", "confidence": "高", "why": "春风图是多感官描写例证"}
+  ]
+}

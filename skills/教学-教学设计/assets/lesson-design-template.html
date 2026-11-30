@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{课题}}｜教学设计</title>
+<style>
+:root {
+  --ink: #1f2937;
+  --muted: #5f6b7a;
+  --line: #d8dee8;
+  --paper: #ffffff;
+  --canvas: #eef1f5;
+  --accent: #2f6f62;
+  --accent-soft: #edf6f3;
+  --accent-line: #9fc7bb;
+  --warm: #9a5b13;
+  --warm-soft: #fbf4e8;
+  --blue: #2b5f9e;
+  --blue-soft: #eef4fb;
+  --danger: #9b3a3a;
+  --danger-soft: #fbeeee;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--canvas); }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--canvas);
+  font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+  font-size: 16px;
+  line-height: 1.78;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  width: min(100%, 1000px);
+  margin: 32px auto;
+  padding: 52px 56px 44px;
+  background: var(--paper);
+  border: 1px solid #e3e8ef;
+  box-shadow: 0 8px 28px rgba(22, 34, 51, 0.08);
+}
+
+.doc-head {
+  padding-bottom: 26px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.kicker {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 30px;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+
+.subtitle {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin-top: 16px;
+}
+
+.meta-grid div {
+  padding: 8px 10px;
+  background: #f7f9fb;
+  border: 1px solid #e6ebf1;
+  border-radius: 8px;
+}
+
+.meta-grid span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.meta-grid strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+main { padding-top: 8px; }
+
+section {
+  margin-top: 34px;
+}
+
+h2 {
+  margin: 0 0 14px;
+  padding-left: 12px;
+  border-left: 5px solid var(--accent);
+  font-size: 21px;
+  line-height: 1.45;
+}
+
+h3 {
+  margin: 22px 0 8px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+p { margin: 0 0 9px; }
+
+.lead {
+  margin: 0 0 16px;
+  color: #334155;
+  font-size: 16px;
+}
+
+ul, ol { margin: 6px 0 12px; padding-left: 1.45em; }
+li { margin: 3px 0; }
+
+strong { font-weight: 700; }
+
+.status {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.7;
+  vertical-align: 1px;
+}
+
+.status.verified { color: #1f5f4a; background: #e6f4ee; }
+.status.provided { color: #234f86; background: var(--blue-soft); }
+.status.inferred { color: var(--warm); background: var(--warm-soft); }
+.status.pending { color: var(--danger); background: var(--danger-soft); }
+
+.source-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+
+.source {
+  padding: 14px 16px;
+  background: #fbfcfd;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.source h4 { color: var(--ink); }
+.source p { margin-bottom: 6px; font-size: 14px; }
+.source p:last-child { margin-bottom: 0; }
+
+.decision {
+  padding: 16px 18px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+}
+
+.decision p { margin-bottom: 7px; }
+.decision p:last-child { margin-bottom: 0; }
+
+.objective {
+  margin: 14px 0;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: #fcfdfd;
+  page-break-inside: avoid;
+}
+
+.objective h3 { margin-top: 0; color: var(--accent); }
+.objective p { font-size: 14.5px; }
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.two-col > div {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+
+.two-col h3 { margin-top: 0; }
+
+table {
+  width: 100%;
+  margin: 10px 0 16px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+thead th {
+  padding: 9px 8px;
+  color: #ffffff;
+  background: #34495e;
+  border: 1px solid #34495e;
+  font-weight: 600;
+  text-align: left;
+}
+
+tbody td {
+  padding: 8px;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}
+
+tbody tr:nth-child(even) td { background: #f8fafc; }
+
+.flow td:first-child { font-weight: 600; }
+
+.stage {
+  margin: 18px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  page-break-inside: avoid;
+}
+
+.stage > h3 {
+  margin: 0;
+  padding: 11px 16px;
+  color: #ffffff;
+  background: #3c5a5a;
+  font-size: 15px;
+}
+
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+
+.field {
+  padding: 12px 16px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.field:nth-child(even) { border-right: 0; }
+.field:last-child, .field:nth-last-child(2) { border-bottom: 0; }
+.field.full { grid-column: 1 / -1; border-right: 0; }
+
+.label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.value p { margin: 0 0 5px; font-size: 14px; }
+.value p:last-child { margin-bottom: 0; }
+
+.board {
+  margin: 12px 0 14px;
+  padding: 20px;
+  background: #f4f7f3;
+  border: 2px solid #9fb7a8;
+  border-radius: 6px;
+  font-family: "KaiTi", "STKaiti", "Microsoft YaHei", serif;
+}
+
+.board-title {
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #9fb7a8;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.board-main {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  min-height: 110px;
+}
+
+.board-main > div {
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid #c8d8ce;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.homework-item, .pending-item {
+  margin: 8px 0;
+  padding: 10px 12px;
+  background: #fbfcfd;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.homework-item p, .pending-item p { margin: 0 0 4px; font-size: 14px; }
+.homework-item p:last-child, .pending-item p:last-child { margin-bottom: 0; }
+
+.note {
+  padding: 12px 14px;
+  background: var(--warm-soft);
+  border: 1px solid #ead7b8;
+  border-radius: 8px;
+  color: #5b4017;
+  font-size: 14px;
+}
+
+.doc-foot {
+  margin-top: 38px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .page { margin: 0; padding: 28px 20px; border: 0; box-shadow: none; }
+  h1 { font-size: 24px; }
+  .meta-grid, .source-list, .two-col, .stage-grid { grid-template-columns: 1fr; }
+  .field { border-right: 0; }
+  .board-main { grid-template-columns: 1fr; }
+}
+
+@media print {
+  @page { size: A4; margin: 16mm 15mm 16mm; }
+  html, body { background: #ffffff; }
+  body { font-size: 11pt; line-height: 1.65; }
+  .page { width: auto; margin: 0; padding: 0; border: 0; box-shadow: none; }
+  h1 { font-size: 20pt; }
+  h2 { font-size: 14pt; page-break-after: avoid; }
+  h3 { font-size: 12pt; page-break-after: avoid; }
+  .source, .objective, .stage, .decision, .two-col > div, .homework-item, .pending-item { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+}
+</style>
+</head>
+<body data-total-minutes="{{总时长}}">
+<div class="page">
+  <header class="doc-head">
+    <div class="kicker">教学设计</div>
+    <h1>{{课题}}</h1>
+    <p class="subtitle">{{学段年级}} · {{学科}} · {{教材版本}} · {{册次单元}} · {{课时}}</p>
+    <div class="meta-grid">
+      <div><span>学段年级</span><strong>{{学段年级}}</strong></div>
+      <div><span>学科</span><strong>{{学科}}</strong></div>
+      <div><span>教材版本</span><strong>{{教材版本}}</strong></div>
+      <div><span>课时</span><strong>{{课时}}</strong></div>
+      <div><span>课型</span><strong>{{课型}}</strong></div>
+      <div><span>授课班级</span><strong>{{班级}}</strong></div>
+      <div><span>教学模式</span><strong>{{教学模式}}</strong></div>
+      <div><span>设计日期</span><strong>{{日期}}</strong></div>
+    </div>
+  </header>
+
+  <main>
+    <section id="basis">
+      <h2>一、基本信息与设计依据</h2>
+      <p class="lead">{{一句话说明本课在单元中的位置和本课要解决的核心问题。}}</p>
+
+      <div class="source-list">
+        <article class="source" data-source="textbook">
+          <h4>（一）教材依据</h4>
+          <p><span class="status verified">已核验</span>{{教材版本、册次、单元、页码；本课内容结构与关键材料。}}</p>
+          <p><strong>对设计的约束：</strong>{{决定内容边界、材料选择、例题与作业起点。}}</p>
+        </article>
+        <article class="source" data-source="criterion">
+          <h4>（二）课标依据</h4>
+          <p><span class="status verified">已核验</span>{{文件全称、发布年份、学段学科；核心素养、内容要求、学业质量、评价建议。}}</p>
+          <p><strong>对设计的约束：</strong>{{决定目标、达标水平和评价证据。}}</p>
+        </article>
+        <article class="source" data-source="research">
+          <h4>（三）教研要求</h4>
+          <p><span class="status provided">用户提供</span>{{统一进度、校本模板、视导重点、作业要求；没有则写“无特别教研要求”。}}</p>
+          <p><strong>对设计的约束：</strong>{{作为硬约束进入方案，或说明无特别要求。}}</p>
+        </article>
+        <article class="source" data-source="students">
+          <h4>（四）学情依据</h4>
+          <p><span class="status inferred">推断</span>{{已有基础、可能卡点、认知特点、兴趣点、班级条件；无证据标“待核对”。}}</p>
+          <p><strong>对设计的约束：</strong>{{决定起点、支架、节奏、分层和课堂组织。}}</p>
+        </article>
+        <article class="source" data-source="model">
+          <h4>（五）教学模式选择</h4>
+          <p><span class="status provided">用户提供</span>{{选用模式及理由；没有指定时写“按内容推荐”。}}</p>
+          <p><strong>对设计的约束：</strong>{{决定课堂结构、师生活动比例和证据形式。}}</p>
+        </article>
+      </div>
+
+      <h3>（六）设计判断</h3>
+      <div class="decision">
+        <p><strong>核心问题：</strong>{{全课围绕的一个问题。}}</p>
+        <p><strong>本课定位：</strong>{{承接什么、为后续什么作铺垫、本课只解决什么、不展开什么。}}</p>
+        <p><strong>目标：</strong>{{O1—O3 一句话概括；完整目标见第三节。}}</p>
+        <p><strong>重点与难点：</strong>{{重点；难点及为什么难。}}</p>
+        <p><strong>任务链：</strong>{{环节1 → 环节2 → 环节3 → 环节4。}}</p>
+        <p><strong>时间：</strong>{{导入…分钟；建构…分钟；应用…分钟；总结/检测…分钟；合计…分钟。}}</p>
+        <p><strong>评价证据：</strong>{{课堂观察、关键问题、练习、作品、实验记录等。}}</p>
+        <p><strong>待核对：</strong>{{教材页码、课标条目、学情、教研要求等。}}</p>
+      </div>
+    </section>
+
+    <section id="analysis">
+      <h2>二、教材与学情分析</h2>
+
+      <h3>（一）教材分析</h3>
+      <p><strong>单元位置：</strong>{{本课在单元中的位置，承接什么，为后续什么作铺垫。}}</p>
+      <p><strong>内容结构：</strong>{{本课的材料、概念、例题、实验、练习如何组织。}}</p>
+      <p><strong>本课边界：</strong>{{本课只教什么，哪些内容留到下一课时或作为拓展。}}</p>
+
+      <h3>（二）学情分析</h3>
+      <p><strong>已有基础：</strong>{{学生已学过什么、已具备什么技能；有证据写证据，无证据标“待核对”。}}</p>
+      <p><strong>可能卡点：</strong>{{具体概念、步骤、表达或阅读困难；不要写“基础一般”。}}</p>
+      <p><strong>认知特点与兴趣：</strong>{{该学段学生的思维特点、注意力、合作习惯；哪些情境能进入。}}</p>
+      <p><strong>教学对策：</strong>{{针对卡点的支架、节奏、分层或课堂组织。}}</p>
+    </section>
+
+    <section id="objectives">
+      <h2>三、教学目标</h2>
+      <p class="lead">{{说明目标数量与取舍：本课重点指向哪 1—3 个素养维度，为什么。}}</p>
+
+      <article class="objective" data-id="O1">
+        <h3>O1｜{{素养/维度标签}}</h3>
+        <p><strong>目标：</strong>{{在什么条件下，学生能做什么，做到什么标准。}}</p>
+        <p><strong>达成证据：</strong>{{学生说出/写出/做出/提交什么，达到什么标准。}}</p>
+      </article>
+
+      <article class="objective" data-id="O2">
+        <h3>O2｜{{素养/维度标签}}</h3>
+        <p><strong>目标：</strong>{{在什么条件下，学生能做什么，做到什么标准。}}</p>
+        <p><strong>达成证据：</strong>{{学生说出/写出/做出/提交什么，达到什么标准。}}</p>
+      </article>
+
+      <article class="objective" data-id="O3">
+        <h3>O3｜{{素养/维度标签}}</h3>
+        <p><strong>目标：</strong>{{在什么条件下，学生能做什么，做到什么标准。}}</p>
+        <p><strong>达成证据：</strong>{{学生说出/写出/做出/提交什么，达到什么标准。}}</p>
+      </article>
+
+      <p><strong>目标—任务—评价对齐表</strong></p>
+      <table>
+        <thead>
+          <tr><th>目标</th><th>学习任务</th><th>评价证据</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>O1</td><td>{{对应任务/环节}}</td><td>{{证据与标准}}</td></tr>
+          <tr><td>O2</td><td>{{对应任务/环节}}</td><td>{{证据与标准}}</td></tr>
+          <tr><td>O3</td><td>{{对应任务/环节}}</td><td>{{证据与标准}}</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="keypoints">
+      <h2>四、教学重点、难点与突破思路</h2>
+      <div class="two-col">
+        <div>
+          <h3>（一）教学重点</h3>
+          <p>{{本课必须掌握的核心内容；为什么是重点。}}</p>
+        </div>
+        <div>
+          <h3>（二）教学难点</h3>
+          <p><strong>难点：</strong>{{学生最难跨过的地方。}}</p>
+          <p><strong>为什么难：</strong>{{概念抽象、前置知识缺口、步骤复杂、表达困难等。}}</p>
+          <p><strong>突破策略：</strong>{{具体支架、活动、追问、对比、反例或分层任务。}}</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="model">
+      <h2>五、教学模式与整体思路</h2>
+      <p><strong>选用模式：</strong>{{模式名称，如启发讲授+问题链、情境任务、探究式、项目式、复习课等。}}</p>
+      <p><strong>选择理由：</strong>{{为什么适配本课内容、学情、课时和教研要求；不选另一种模式的理由。}}</p>
+      <p><strong>课堂主线：</strong>{{核心问题如何拆成 2—4 个子问题/任务，学生如何一步步逼近结论。}}</p>
+      <p><strong>教学准备：</strong>{{教材/文本、实验器材、课件、学习单、分组、场地、安全提示。}}</p>
+    </section>
+
+    <section id="process">
+      <h2>六、教学过程</h2>
+      <p class="lead">{{说明环节划分依据；总时长与课时一致；每个环节都有学生动作和评价证据。}}</p>
+
+      <table class="flow">
+        <thead>
+          <tr><th>环节</th><th>时间</th><th>目标</th><th>主要证据</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>环节一 {{环节名}}</td><td>{{5}} 分钟</td><td>O1</td><td>{{证据关键词}}</td></tr>
+          <tr><td>环节二 {{环节名}}</td><td>{{15}} 分钟</td><td>O1 O2</td><td>{{证据关键词}}</td></tr>
+          <tr><td>环节三 {{环节名}}</td><td>{{15}} 分钟</td><td>O2 O3</td><td>{{证据关键词}}</td></tr>
+          <tr><td>环节四 {{环节名}}</td><td>{{10}} 分钟</td><td>O2 O3</td><td>{{证据关键词}}</td></tr>
+        </tbody>
+      </table>
+
+      <article class="stage" data-minutes="{{5}}" data-objectives="O1">
+        <h3>环节一｜{{环节名}}（{{5}} 分钟）</h3>
+        <div class="stage-grid">
+          <div class="field full">
+            <span class="label">教学内容与关键问题</span>
+            <div class="value"><p>{{具体材料/任务/核心问题；不要只写“导入新课”。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">教师活动</span>
+            <div class="value"><p>{{怎么呈现、怎么问、怎么示范、怎么追问。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">学生活动与预期回应</span>
+            <div class="value"><p>{{学生做什么、说什么、写什么；预设正确/错误回应。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">设计意图</span>
+            <div class="value"><p>{{对应哪条目标、解决哪个难点、为什么这样安排。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">评价与反馈</span>
+            <div class="value"><p>{{用什么证据判断、标准是什么、发现误解怎么处理。}}</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="stage" data-minutes="{{15}}" data-objectives="O1 O2">
+        <h3>环节二｜{{环节名}}（{{15}} 分钟）</h3>
+        <div class="stage-grid">
+          <div class="field full">
+            <span class="label">教学内容与关键问题</span>
+            <div class="value"><p>{{具体材料/任务/核心问题。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">教师活动</span>
+            <div class="value"><p>{{组织、示范、追问、巡视、支架。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">学生活动与预期回应</span>
+            <div class="value"><p>{{操作、阅读、讨论、记录、汇报；预设回应。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">设计意图</span>
+            <div class="value"><p>{{目标/难点/模式。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">评价与反馈</span>
+            <div class="value"><p>{{证据、标准、反馈动作。}}</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="stage" data-minutes="{{15}}" data-objectives="O2 O3">
+        <h3>环节三｜{{环节名}}（{{15}} 分钟）</h3>
+        <div class="stage-grid">
+          <div class="field full">
+            <span class="label">教学内容与关键问题</span>
+            <div class="value"><p>{{应用/迁移任务、例题、练习或展示。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">教师活动</span>
+            <div class="value"><p>{{示范、组织、点拨、分层指导。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">学生活动与预期回应</span>
+            <div class="value"><p>{{独立/合作完成什么；预设典型答案与错误。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">设计意图</span>
+            <div class="value"><p>{{目标/难点/迁移。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">评价与反馈</span>
+            <div class="value"><p>{{证据、标准、反馈动作。}}</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="stage" data-minutes="{{10}}" data-objectives="O2 O3">
+        <h3>环节四｜{{环节名}}（{{10}} 分钟）</h3>
+        <div class="stage-grid">
+          <div class="field full">
+            <span class="label">教学内容与关键问题</span>
+            <div class="value"><p>{{总结、检测、作业布置；学生归纳什么、检测什么。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">教师活动</span>
+            <div class="value"><p>{{组织归纳、点评、检测反馈、布置作业。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">学生活动与预期回应</span>
+            <div class="value"><p>{{学生说/写/做；预设回应。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">设计意图</span>
+            <div class="value"><p>{{目标/难点/收口。}}</p></div>
+          </div>
+          <div class="field">
+            <span class="label">评价与反馈</span>
+            <div class="value"><p>{{证据、标准、后续动作。}}</p></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section id="board">
+      <h2>七、板书设计</h2>
+      <div class="board">
+        <div class="board-title">{{课题}}</div>
+        <div class="board-main">
+          <div><strong>左区</strong><br>{{概念/背景/问题}}</div>
+          <div><strong>中区</strong><br>{{核心结构/公式/主线}}</div>
+          <div><strong>右区</strong><br>{{结论/方法/易错点}}</div>
+        </div>
+      </div>
+      <p><strong>书写顺序：</strong>{{课前预留什么；随讲随写什么；课末补什么。}}</p>
+      <p><strong>与目标/难点的对应：</strong>{{板书如何帮助学生抓住核心。}}</p>
+    </section>
+
+    <section id="assessment">
+      <h2>八、作业与评价</h2>
+
+      <h3>（一）课堂评价</h3>
+      <p><strong>证据类型：</strong>{{口头回答、练习、实验记录、作品、演示、互评等。}}</p>
+      <p><strong>判断标准：</strong>{{每条目标的达标表现；能区分会/不会。}}</p>
+      <p><strong>反馈动作：</strong>{{发现典型错误后怎么追问、对比、再练。}}</p>
+
+      <h3>（二）作业设计</h3>
+      <div class="homework-item">
+        <p><strong>必做｜{{任务名}}</strong></p>
+        <p>{{任务内容；对应目标；预计 {{X}} 分钟；评价点。}}</p>
+      </div>
+      <div class="homework-item">
+        <p><strong>选做｜{{任务名}}</strong></p>
+        <p>{{变式/拓展任务；对应目标；预计 {{X}} 分钟；评价点。}}</p>
+      </div>
+      <div class="homework-item">
+        <p><strong>实践/拓展｜{{任务名}}</strong></p>
+        <p>{{真实任务/观察/调查/小制作；要求与评价点；预计 {{X}} 分钟。}}</p>
+      </div>
+    </section>
+
+    <section id="reflection">
+      <h2>九、教学反思</h2>
+      <p><strong>预设观察点：</strong>{{课堂上重点看什么：学生是否达到目标、哪个环节可能超时、哪个支架有效。}}</p>
+      <p><strong>可能的风险：</strong>{{时间、材料、分组、学生回应、设备等。}}</p>
+      <p><strong>课后记录：</strong>{{留空或写“课后填写”；不要编造已发生的课堂效果。}}</p>
+      <div class="note">本栏为课后记录位。授课前只写预设观察点，不写“学生表现很好”等未发生的事实。</div>
+    </section>
+
+    <section id="appendix">
+      <h2>附录：待核对与依据清单</h2>
+      <div class="pending-item">
+        <p><strong>（一）待核对｜教材页码/单元位置</strong></p>
+        <p>{{当前处理；对设计的影响；需要教师核什么。}}</p>
+      </div>
+      <div class="pending-item">
+        <p><strong>（二）待核对｜课标条目/学业质量</strong></p>
+        <p>{{当前处理；是否核到具体条目号；需要教师核什么。}}</p>
+      </div>
+      <div class="pending-item">
+        <p><strong>（三）待核对｜学情/教研要求</strong></p>
+        <p>{{当前假设；对设计的影响；需要教师补什么。}}</p>
+      </div>
+
+      <h3>（四）工具查询状态</h3>
+      <div class="pending-item">
+        <p><strong>textbook-tool｜{{已命中/部分命中/未命中/不可用}}</strong></p>
+        <p>{{命中内容：单元、页码、材料；缺口与回退处理。}}</p>
+      </div>
+      <div class="pending-item">
+        <p><strong>edu-criterion-tool｜{{已命中/部分命中/未命中/不可用}}</strong></p>
+        <p>{{命中内容：文件、条目、学业质量；缺口与回退处理。}}</p>
+      </div>
+
+      <h3>（五）依据清单</h3>
+      <ul>
+        <li>{{教材：版本、册次、单元、页码或教师材料。}}</li>
+        <li>{{课标：文件全称、发布年份、条目号或“未核对到具体条目号”。}}</li>
+        <li>{{教研：通知/模板/进度；没有则写“无特别教研要求”。}}</li>
+        <li>{{学情：前测/错题/作业/课堂观察；没有则写“未提供”。}}</li>
+        <li>{{其他：教师用书、公开资料、学校资源。}}</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="doc-foot">
+    <p>本设计由教师提供的信息与可核实材料生成；教材页码、课标条目、学情与教研要求请由任课教师最终核对。</p>
+  </footer>
+</div>
+</body>
+</html>

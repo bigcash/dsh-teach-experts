@@ -1,0 +1,644 @@
+diff --git a/docs/subsystems/skills.i18n.yaml b/docs/subsystems/skills.i18n.yaml
+index c4fbc992b6..c9d0b7e5e1 100644
+--- a/docs/subsystems/skills.i18n.yaml
++++ b/docs/subsystems/skills.i18n.yaml
+@@ -12,8 +12,8 @@
+   en: accf8ad4c73c41ad
+   zh: 141294fe8dab8ecf
+ /skills/skill-identity:
+-  en: 61295a9cf1c51588
+-  zh: 1c4c1582688d2310
++  en: 1189a9bc30842fad
++  zh: bb6daf81dbbb940e
+ /skills/summaries-candidates-and-complete-definitions:
+   en: 8819c25fac497a1f
+   zh: 5795f0d16f09750e
+diff --git a/docs/subsystems/skills.md b/docs/subsystems/skills.md
+index 3bfdbff402..3fdb9a52da 100644
+--- a/docs/subsystems/skills.md
++++ b/docs/subsystems/skills.md
+@@ -82,7 +82,7 @@ Chokidar watches existing roots for direct bundle/flat-entry additions and remov
+ 
+ ## Skill identity
+ 
+-Skill names are kebab-case (`^[a-z0-9]+(?:-[a-z0-9]+)*$`). The local provider accepts directory bundles (`<name>/SKILL.md`) and flat Markdown files (`<name>.md`). Nested recursive `**/SKILL.md` discovery is not supported.
++Skill names are hyphen-separated segments of letters and digits (`^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$`): ASCII names are the usual lower-kebab-case form, and names in other scripts, such as Chinese, use the same segment structure. The local provider accepts directory bundles (`<name>/SKILL.md`) and flat Markdown files (`<name>.md`). Nested recursive `**/SKILL.md` discovery is not supported.
+ 
+ ```ts type-equiv
+ /** Origin bucket for a skill contribution. The value is prompt-visible metadata, not precedence by itself. */
+@@ -317,7 +317,7 @@ async snapshot(options: SkillViewOptions = {}): Promise<SkillCatalogSnapshot>
+  * Load and validate the winning candidate, passing its opaque discovery locator back to the
+  * provider. Cancellation is rechecked after selection, including cache hits, and raced against
+  * loading so an uncooperative provider cannot hang the caller.
+- * @param name - kebab-case skill name.
++ * @param name - skill name in the public name grammar.
+  * @param options - view options; `scope` selects the viewing agent's layers,
+  *   `cwd` selects workspace-sensitive skills, and `signal` cancels work.
+  * @returns the full skill, including body content, or `undefined`.
+diff --git a/docs/subsystems/skills.zh.md b/docs/subsystems/skills.zh.md
+index d93f8416fb..a17d856054 100644
+--- a/docs/subsystems/skills.zh.md
++++ b/docs/subsystems/skills.zh.md
+@@ -82,7 +82,7 @@ Chokidar 会监视现有根目录中直属 bundle 和平铺条目的添加与移
+ 
+ ## skill 身份
+ 
+-skill 名称为 kebab-case（`^[a-z0-9]+(?:-[a-z0-9]+)*$`）。本地提供方接受目录包（`<name>/SKILL.md`）和扁平 Markdown 文件（`<name>.md`）。嵌套递归的 `**/SKILL.md` 发现不受支持。
++skill 名称为以连字符分隔的字母与数字段（`^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$`）：ASCII 名称沿用常见的 lower-kebab-case 形式，其他文字（如中文）沿用相同的分段结构。本地提供方接受目录包（`<name>/SKILL.md`）和扁平 Markdown 文件（`<name>.md`）。嵌套递归的 `**/SKILL.md` 发现不受支持。
+ 
+ ```ts type-equiv
+ /** Origin bucket for a skill contribution. The value is prompt-visible metadata, not precedence by itself. */
+@@ -317,7 +317,7 @@ async snapshot(options: SkillViewOptions = {}): Promise<SkillCatalogSnapshot>
+  * Load and validate the winning candidate, passing its opaque discovery locator back to the
+  * provider. Cancellation is rechecked after selection, including cache hits, and raced against
+  * loading so an uncooperative provider cannot hang the caller.
+- * @param name - kebab-case skill name.
++ * @param name - skill name in the public name grammar.
+  * @param options - view options; `scope` selects the viewing agent's layers,
+  *   `cwd` selects workspace-sensitive skills, and `signal` cancels work.
+  * @returns the full skill, including body content, or `undefined`.
+diff --git a/packages/client/ui-skill/src/client/user-text-rules.ts b/packages/client/ui-skill/src/client/user-text-rules.ts
+index 96e07f1369..5f2f564ffc 100644
+--- a/packages/client/ui-skill/src/client/user-text-rules.ts
++++ b/packages/client/ui-skill/src/client/user-text-rules.ts
+@@ -13,24 +13,102 @@ declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
+   }
+ }
+ 
++/**
++ * A `/name` reference: the slash and the maximal run of name characters after
++ * it.
++ *
++ * The run holds letters and digits of any script joined by hyphens, so
++ * `教学-教学设计` is one run. The characters around the slash decide whether
++ * the run references: `delimitsRun` admits the slash that starts the text or
++ * follows whitespace or a non-ASCII character, and the run that ends at
++ * whitespace, at the end of the text, or at a non-ASCII character after a
++ * non-ASCII run.
++ */
++const SKILL_RUN = /\/([\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*)/gu
++
+ /** Return one nearest confirmed slash token, retaining its original word boundaries. */
+ export const skillReferenceRule: UserTextRule<'skill'> = {
+   id: 'skill',
+   order: 20,
+   match(text, from, context) {
+-    const tokens = /(?<!\S)\/([\w-]+)(?!\S)/gu
+-    tokens.lastIndex = from
+-    let names: readonly string[] | undefined
+-    for (let token = tokens.exec(text); token !== null; token = tokens.exec(text)) {
+-      if (names === undefined) {
+-        names = context.read('skillNames')
+-        if (names === undefined || names.length === 0) return undefined
+-      }
+-      const name = token[1] as string
+-      if (names.includes(name)) return {
+-        id: 'skill', start: token.index, end: token.index + token[0].length, data: { name },
++    const runs = skillRuns(text, from)
++    if (runs.length === 0) return undefined
++    const names = context.read('skillNames')
++    if (names === undefined || names.length === 0) return undefined
++    for (const candidate of runs) {
++      const name = confirmedName(candidate.run, names)
++      if (name === undefined) continue
++      return {
++        id: 'skill', start: candidate.start, end: candidate.start + 1 + name.length, data: { name },
+       }
+     }
+     return undefined
+   },
+ }
++
++/**
++ * The delimited name runs in a text, with the offset of the slash before each.
++ * @param text - the complete original text.
++ * @param from - the inclusive offset to scan from.
++ * @returns the runs a skill name may delimit.
++ */
++function skillRuns(text: string, from: number): { readonly run: string; readonly start: number }[] {
++  const runs: { run: string; start: number }[] = []
++  SKILL_RUN.lastIndex = from
++  for (const match of text.matchAll(SKILL_RUN)) {
++    const run = match[1]
++    if (run === undefined) continue
++    const following = text[match.index + match[0].length]
++    if (!delimitsRun(run, text[match.index - 1], following)) continue
++    runs.push({ run, start: match.index })
++  }
++  return runs
++}
++
++/**
++ * Whether the characters around a name run delimit it.
++ *
++ * The slash may open the run at the start of the text, after whitespace, or
++ * after a non-ASCII character: Chinese text has no spaces around a name,
++ * while an ASCII word keeps `foo/bar` a path. The run ends at whitespace,
++ * at the end of the text, or at a non-ASCII character after a non-ASCII run,
++ * because `教学-教学设计。` names a skill while `/x。` keeps `x` prose.
++ * @param run - the name run.
++ * @param before - the character before the slash; undefined at the start of the text.
++ * @param after - the character after the run; undefined at the end of the text.
++ * @returns whether the run is delimited.
++ */
++function delimitsRun(
++  run: string,
++  before: string | undefined,
++  after: string | undefined,
++): boolean {
++  if (before !== undefined && !/\s/u.test(before) && !hasNonAscii(before)) return false
++  if (after === undefined || /\s/u.test(after)) return true
++  return hasNonAscii(run) && hasNonAscii(after)
++}
++
++/**
++ * The confirmed name a name run references: the longest confirmed name that
++ * prefixes the run, so `/教学-教学设计帮我备课` references `教学-教学设计`.
++ * @param run - the name run.
++ * @param names - the confirmed skill names.
++ * @returns the referenced skill name, or undefined when the run names none.
++ */
++function confirmedName(run: string, names: readonly string[]): string | undefined {
++  let confirmed: string | undefined
++  for (const name of names) {
++    if (!run.startsWith(name)) continue
++    if (confirmed === undefined || name.length > confirmed.length) confirmed = name
++  }
++  return confirmed
++}
++
++/**
++ * Whether a string holds a character outside ASCII.
++ * @param value - the string to inspect.
++ * @returns whether the string holds a non-ASCII character.
++ */
++function hasNonAscii(value: string): boolean {
++  return /[^\x00-\x7F]/u.test(value)
++}
+diff --git a/packages/client/ui-skill/tests/user-text-rules.client.spec.ts b/packages/client/ui-skill/tests/user-text-rules.client.spec.ts
+index a6958ab233..5dcf8cb41d 100644
+--- a/packages/client/ui-skill/tests/user-text-rules.client.spec.ts
++++ b/packages/client/ui-skill/tests/user-text-rules.client.spec.ts
+@@ -69,4 +69,14 @@ describe('skillReferenceRule', () => {
+       expect(evaluate(input).every(node => node.id === 'text')).toBe(true)
+     }
+   })
++
++  it('recognizes a skill name written in a non-ASCII script', () => {
++    const evaluate = setup()
++    const text = '用 /教学-教学设计帮我备一节课'
++    const nodes = evaluate({ text, facts: { skillNames: ['教学-教学设计'] } })
++    const start = text.indexOf('/教学-教学设计')
++    expect(nodes.filter(node => node.id === 'skill').map(node => [node.start, node.end, text.slice(node.start, node.end)])).toEqual([
++      [start, start + '/教学-教学设计'.length, '/教学-教学设计'],
++    ])
++  })
+ })
+diff --git a/packages/extensions/tool-cordis/src/api-catalog.ts b/packages/extensions/tool-cordis/src/api-catalog.ts
+index be3e316263..18d354e42e 100644
+--- a/packages/extensions/tool-cordis/src/api-catalog.ts
++++ b/packages/extensions/tool-cordis/src/api-catalog.ts
+@@ -2801,7 +2801,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
+       {
+         signature: 'async get(name: string, options: SkillViewOptions = {}): Promise<SkillDefinition | undefined>',
+         description: 'Load and validate the winning candidate, passing its opaque discovery locator back to the provider. Cancellation is rechecked after selection, including cache hits, and raced against loading so an uncooperative provider cannot hang the caller.',
+-        parameters: [{ name: 'name', description: 'kebab-case skill name.' }, { name: 'options', description: 'view options; `scope` selects the viewing agent\'s layers, `cwd` selects workspace-sensitive skills, and `signal` cancels work.' }],
++        parameters: [{ name: 'name', description: 'skill name in the public name grammar.' }, { name: 'options', description: 'view options; `scope` selects the viewing agent\'s layers, `cwd` selects workspace-sensitive skills, and `signal` cancels work.' }],
+         returns: 'the full skill, including body content, or `undefined`.',
+       },
+     ],
+diff --git a/packages/skill/skill-filesystem/README.i18n.yaml b/packages/skill/skill-filesystem/README.i18n.yaml
+index 964de20efe..0f2a9833d5 100644
+--- a/packages/skill/skill-filesystem/README.i18n.yaml
++++ b/packages/skill/skill-filesystem/README.i18n.yaml
+@@ -45,8 +45,8 @@
+   en: f9d3b4bdedb897a6
+   zh: 962f7638d30741fd
+ /deepseek-ai-dsh-skill-filesystem/understand-the-implementation/discovery-flow:
+-  en: 7e26750408a63587
+-  zh: 9eed631a7bdf00ae
++  en: 6e4af10db32e5b53
++  zh: 3d01087a5d48c454
+ /deepseek-ai-dsh-skill-filesystem/understand-the-implementation/watching-and-invalidation:
+   en: e1f03485692f61a0
+   zh: 7c3ce24eacc3a047
+diff --git a/packages/skill/skill-filesystem/README.md b/packages/skill/skill-filesystem/README.md
+index 7d99666ca3..3f17e394c0 100644
+--- a/packages/skill/skill-filesystem/README.md
++++ b/packages/skill/skill-filesystem/README.md
+@@ -106,7 +106,7 @@ The provider is built on two separations. First, catalog versus body: discovery
+ 
+ ### Discovery flow
+ 
+-Discovery resolves the root list for the lookup cwd, asks the watch manager to attach to each root, then scans each root's direct entries: directory bundles resolve `<name>/SKILL.md`, flat files resolve `<name>.md`. Each file is parsed for frontmatter — `name` must be kebab-case, `description` is required, and the invocation keys resolve through the strict boolean grammar — and candidates carry the root's source label and rank so the registry can merge them with other providers. Confirmed missing paths are valid empty state; malformed or non-text entries warn and skip.
++Discovery resolves the root list for the lookup cwd, asks the watch manager to attach to each root, then scans each root's direct entries: directory bundles resolve `<name>/SKILL.md`, flat files resolve `<name>.md`. Each file is parsed for frontmatter — `name` must match the skill-name grammar, `description` is required, and the invocation keys resolve through the strict boolean grammar — and candidates carry the root's source label and rank so the registry can merge them with other providers. Confirmed missing paths are valid empty state; malformed or non-text entries warn and skip.
+ 
+ ### Watching and invalidation
+ 
+diff --git a/packages/skill/skill-filesystem/README.zh.md b/packages/skill/skill-filesystem/README.zh.md
+index 23c948c88b..2aa55ca2ba 100644
+--- a/packages/skill/skill-filesystem/README.zh.md
++++ b/packages/skill/skill-filesystem/README.zh.md
+@@ -106,7 +106,7 @@ skill 可以是被扫描根目录顶层的目录 bundle `<name>/SKILL.md`，也
+ 
+ ### 发现流程
+ 
+-发现过程先为查找 cwd 解析根列表，让监视管理器附加到每个根，再扫描每个根的直接条目：目录 bundle 解析为 `<name>/SKILL.md`，平铺文件解析为 `<name>.md`。每个文件都会解析 frontmatter——`name` 必须为 kebab-case，`description` 必填，调用键按严格布尔语法解析——候选项携带根目录的来源标签与 rank，供注册表与其他提供方合并。已确认缺失的路径属于有效空状态；格式错误或非文本条目会随警告跳过。
++发现过程先为查找 cwd 解析根列表，让监视管理器附加到每个根，再扫描每个根的直接条目：目录 bundle 解析为 `<name>/SKILL.md`，平铺文件解析为 `<name>.md`。每个文件都会解析 frontmatter——`name` 必须符合 skill 名称语法，`description` 必填，调用键按严格布尔语法解析——候选项携带根目录的来源标签与 rank，供注册表与其他提供方合并。已确认缺失的路径属于有效空状态；格式错误或非文本条目会随警告跳过。
+ 
+ ### 监视与失效
+ 
+diff --git a/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts b/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts
+index 8992b8583b..8e65b35519 100644
+--- a/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts
++++ b/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts
+@@ -218,6 +218,17 @@ describe('FileSystemSkillProvider', () => {
+     expect((await ctx.skills.list({ cwd: noGit })).map(skill => skill.name)).toContain('fallback-root')
+   })
+ 
++  it('discovers a skill whose name is written in a non-ASCII script', async () => {
++    const home = await tempDir('skill-chinese-home')
++    await writeSkill(join(home, '.dsh/skills'), '教学-教学设计', '为一节课设计教学方案')
++
++    const ctx = await setupLocal(home)
++    const skills = await ctx.skills.list({ cwd: home })
++    expect(skills.map(skill => skill.name)).toEqual(['教学-教学设计'])
++    expect(skills[0]?.description).toBe('为一节课设计教学方案')
++    expect((await ctx.skills.get('教学-教学设计'))?.content).toBe('Use the skill.')
++  })
++
+   it('lets project skills override runtime while runtime overrides custom and user skills', async () => {
+     const home = await tempDir('skill-runtime-priority')
+     const project = await tempDir('skill-runtime-project')
+diff --git a/packages/skill/skill/README.i18n.yaml b/packages/skill/skill/README.i18n.yaml
+index bf3676faba..def3cd8d9f 100644
+--- a/packages/skill/skill/README.i18n.yaml
++++ b/packages/skill/skill/README.i18n.yaml
+@@ -27,8 +27,8 @@
+   en: 0cb7936c76a84e45
+   zh: a1fb8572481af54c
+ /deepseek-ai-dsh-skill/use-this-package/observable-success-and-failures:
+-  en: b7331b6a9c0d5bb2
+-  zh: 3ea0785c3a8c7330
++  en: 53f60eecf07f6d60
++  zh: 49acd937e9b60dd2
+ /deepseek-ai-dsh-skill/understand-the-implementation:
+   en: 89be1dad151abb04
+   zh: 9a1915c4d55bb9d2
+diff --git a/packages/skill/skill/README.md b/packages/skill/skill/README.md
+index 34a408f001..a15ac118b0 100644
+--- a/packages/skill/skill/README.md
++++ b/packages/skill/skill/README.md
+@@ -63,7 +63,7 @@ An invocation policy on every skill decides which surfaces may advertise and loa
+ 
+ ### Observable success and failures
+ 
+-A skill that any provider reports appears in the merged catalog, and loading it by its exact kebab-case name returns the body; an invalid name returns no skill rather than throwing. A provider that fails discovery is logged and skipped, and the observation is reported incomplete so consumers keep their last-good catalog; an explicit incomplete observation still contributes its candidates. A malformed candidate fails fast — the registry validates names, descriptions, invocation booleans, and provider ownership before caching or returning anything.
++A skill that any provider reports appears in the merged catalog, and loading it by its exact name returns the body; an invalid name returns no skill rather than throwing. A provider that fails discovery is logged and skipped, and the observation is reported incomplete so consumers keep their last-good catalog; an explicit incomplete observation still contributes its candidates. A malformed candidate fails fast — the registry validates names, descriptions, invocation booleans, and provider ownership before caching or returning anything.
+ 
+ Skill summaries retain the winning provider’s optional instruction-file `path` for discovery consumers that offer file previews. Listing still reads no skill body, and model-facing catalogs continue to select only their owned routing fields.
+ 
+diff --git a/packages/skill/skill/README.zh.md b/packages/skill/skill/README.zh.md
+index e849c312b7..24d0c59a69 100644
+--- a/packages/skill/skill/README.zh.md
++++ b/packages/skill/skill/README.zh.md
+@@ -63,7 +63,7 @@ kind: "package-reference"
+ 
+ ### 可观察的成功与失败
+ 
+-任意提供方报告的 skill 都会出现在合并目录中，按其精确 kebab-case 名称加载即可返回正文；无效名称返回无结果而非抛错。发现失败的提供方会被记录并跳过，观测被标记为不完整，因此消费方保留其最后一份可用目录；显式的不完整观测仍会贡献其候选项。格式错误的候选项会快速失败——注册表在缓存或返回任何内容之前，会先验证名称、描述、调用布尔值与提供方归属。
++任意提供方报告的 skill 都会出现在合并目录中，按其精确名称加载即可返回正文；无效名称返回无结果而非抛错。发现失败的提供方会被记录并跳过，观测被标记为不完整，因此消费方保留其最后一份可用目录；显式的不完整观测仍会贡献其候选项。格式错误的候选项会快速失败——注册表在缓存或返回任何内容之前，会先验证名称、描述、调用布尔值与提供方归属。
+ 
+ Skill 摘要保留胜出提供方可选的指令文件 `path`，供提供文件预览的发现消费者使用。列举仍不读取 skill 正文；面向模型的目录继续仅选择其负责的路由字段。
+ 
+diff --git a/packages/skill/skill/src/index.ts b/packages/skill/skill/src/index.ts
+index 9c6bbf0ccf..803d85a603 100644
+--- a/packages/skill/skill/src/index.ts
++++ b/packages/skill/skill/src/index.ts
+@@ -18,7 +18,12 @@ import type { ScopeKey, ScopeLayer } from '@deepseek-ai/dsh-scope'
+ import z from '@deepseek-ai/schemastery'
+ import type Schema from '@deepseek-ai/schemastery'
+ 
+-const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
++/**
++ * The public skill-name grammar: hyphen-separated segments of letters and
++ * digits. ASCII names are the usual lower-kebab-case form; names in other
++ * scripts, such as Chinese, use the same segment structure.
++ */
++const SKILL_NAME = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u
+ const DEFAULT_COLLECT_CACHE_ENTRIES = 128
+ const MAX_COLLECT_ATTEMPTS = 2
+ const RUNTIME_PROVIDER = 'runtime'
+@@ -28,7 +33,7 @@ const RUNTIME_RANK = 250
+ export const BUNDLED_SKILL_RANK = 600
+ 
+ /**
+- * Return whether a string is a valid kebab-case skill name.
++ * Return whether a string is a valid skill name.
+  * @param name - candidate skill name to validate.
+  * @returns whether the name matches the public skill-name grammar.
+  */
+@@ -57,7 +62,7 @@ export interface SkillInvocationPolicy {
+ export interface SkillSummary {
+   /** Absolute instruction file path when supplied by the provider; absent for virtual skills. */
+   readonly path?: string
+-  /** Kebab-case identifier used to address the skill. */
++  /** Identifier used to address the skill. */
+   readonly name: string
+   /** Short routing description shown by discovery consumers. */
+   readonly description: string
+@@ -492,7 +497,7 @@ export class SkillRegistry extends Service {
+    * Load and validate the winning candidate, passing its opaque discovery locator back to the
+    * provider. Cancellation is rechecked after selection, including cache hits, and raced against
+    * loading so an uncooperative provider cannot hang the caller.
+-   * @param name - kebab-case skill name.
++   * @param name - skill name in the public name grammar.
+    * @param options - view options; `scope` selects the viewing agent's layers,
+    *   `cwd` selects workspace-sensitive skills, and `signal` cancels work.
+    * @returns the full skill, including body content, or `undefined`.
+diff --git a/packages/skill/skill/tests/skill.spec.ts b/packages/skill/skill/tests/skill.spec.ts
+index 0557c0071d..6c3bdab3a5 100644
+--- a/packages/skill/skill/tests/skill.spec.ts
++++ b/packages/skill/skill/tests/skill.spec.ts
+@@ -1042,6 +1042,23 @@ describe('SkillRegistry registry', () => {
+     disposeFirst()
+     expect(await ctx.skills.get('same-skill')).toBeUndefined()
+   })
++
++  it('registers and loads a skill named in a non-ASCII script', async () => {
++    const ctx = new Context()
++    await ctx.plugin(SkillRegistry)
++    const dispose = ctx.skills.register({
++      name: '教学-教学设计',
++      description: '为一节课设计教学方案。',
++      source: 'runtime',
++      content: '先收集学情，再产出教学设计。',
++    })
++    expect((await ctx.skills.list()).map(skill => skill.name)).toEqual(['教学-教学设计'])
++    const loaded = await ctx.skills.get('教学-教学设计')
++    expect(loaded?.content).toBe('先收集学情，再产出教学设计。')
++    expect(await ctx.skills.get('教学-教学设计/任意')).toBeUndefined()
++    dispose()
++    expect(await ctx.skills.get('教学-教学设计')).toBeUndefined()
++  })
+ })
+ 
+ describe('renderSkillContent', () => {
+diff --git a/packages/skill/tool-skill/README.i18n.yaml b/packages/skill/tool-skill/README.i18n.yaml
+index a9a406419b..e209f1723b 100644
+--- a/packages/skill/tool-skill/README.i18n.yaml
++++ b/packages/skill/tool-skill/README.i18n.yaml
+@@ -9,8 +9,8 @@
+   en: 223816f8da89cf76
+   zh: 7c54534f299141eb
+ /deepseek-ai-dsh-tool-skill/summary:
+-  en: 399399741476179c
+-  zh: 074ec6657481d320
++  en: 17cf96386264d88d
++  zh: f9f3e5cf75d8768b
+ /deepseek-ai-dsh-tool-skill/table-of-contents:
+   en: d152484eb41ac6b4
+   zh: 09388d293f9be9cb
+@@ -42,8 +42,8 @@
+   en: 847745cf78860904
+   zh: 55137ebef224ad48
+ /deepseek-ai-dsh-tool-skill/understand-the-implementation/invocation-boundary:
+-  en: bb8543ea29cbc451
+-  zh: b1124fa489bf9ea4
++  en: 569de73de8e47265
++  zh: 528f3a6c3f77c5be
+ /deepseek-ai-dsh-tool-skill/further-exploration:
+   en: c4797732cde7d1f5
+   zh: daabfd858cceb271
+diff --git a/packages/skill/tool-skill/README.md b/packages/skill/tool-skill/README.md
+index fa342799a1..3e3ad32d3f 100644
+--- a/packages/skill/tool-skill/README.md
++++ b/packages/skill/tool-skill/README.md
+@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
+ 
+ ## Summary
+ 
+-Agents can discover and load skills during a session. Before the first request, when model-invocable skills exist and the `skill` tool is visible, they receive a durable catalog of available skill names and capped descriptions, and can use the `skill` tool to load full instructions. Users can invoke a user-invocable skill with `/name`, which injects the same instructions into that step. Catalog changes append a complete replacement, including an empty catalog that retires old names; configure `catalogDescriptionMaxLength` to limit each description.
++Agents can discover and load skills during a session. Before the first request, when model-invocable skills exist and the `skill` tool is visible, they receive a durable catalog of available skill names and capped descriptions, and can use the `skill` tool to load full instructions. Users can invoke a user-invocable skill with `/name`, which injects the same instructions into that step. Skill names accept letters and digits of any script, so a Chinese-named skill gestures like an ASCII one. Catalog changes append a complete replacement, including an empty catalog that retires old names; configure `catalogDescriptionMaxLength` to limit each description.
+ 
+ ## Table of Contents
+ 
+@@ -86,7 +86,7 @@ At each eligible `agent/pre-step`, the plugin snapshots the calling session's sk
+ 
+ ### Invocation boundary
+ 
+-The `/name` gesture listener scans only claimed user messages: a whitespace-bounded token naming a user-invocable skill in the workspace catalog injects the same `<skill_content>` rendering as a `user`-role instructions context appended after every other injection. Unknown names and user-disabled skills stay ordinary prose. This is the only entry point for `disable-model-invocation` skills, which the catalog and the `skill` tool never expose.
++The `/name` gesture listener scans only claimed user messages: a token naming a user-invocable skill in the workspace catalog injects the same `<skill_content>` rendering as a `user`-role instructions context appended after every other injection. The token opens at a slash that starts the text or follows whitespace or a non-ASCII character, and ends at whitespace, at the end of the text, or at a non-ASCII character after a non-ASCII run; it names the longest catalog entry that prefixes the run, so `/教学-教学设计帮我备课` invokes `教学-教学设计`. Unknown names and user-disabled skills stay ordinary prose. This is the only entry point for `disable-model-invocation` skills, which the catalog and the `skill` tool never expose.
+ 
+ </details>
+ 
+diff --git a/packages/skill/tool-skill/README.zh.md b/packages/skill/tool-skill/README.zh.md
+index 3522ed4be7..b9124e93d4 100644
+--- a/packages/skill/tool-skill/README.zh.md
++++ b/packages/skill/tool-skill/README.zh.md
+@@ -9,7 +9,7 @@ kind: "package-reference"
+ 
+ ## 概述
+ 
+-agent 可以在会话期间发现并加载 skill。在首次请求前，如果存在模型可调用 skill 且 `skill` 工具可见，agent 会收到一份持久目录，列出可用 skill 的名称与有长度上限的描述，并可用 `skill` 工具加载完整指令。用户可以用 `/name` 调用某个用户可调用的 skill，把相同的指令注入该步骤。目录变更会追加一份完整替换，其中空目录会停用旧名称；可配置 `catalogDescriptionMaxLength` 来限制每条描述的长度。
++agent 可以在会话期间发现并加载 skill。在首次请求前，如果存在模型可调用 skill 且 `skill` 工具可见，agent 会收到一份持久目录，列出可用 skill 的名称与有长度上限的描述，并可用 `skill` 工具加载完整指令。用户可以用 `/name` 调用某个用户可调用的 skill，把相同的指令注入该步骤。skill 名称接受任意文字的字母与数字，因此中文名 skill 的手势与 ASCII 名称一致。目录变更会追加一份完整替换，其中空目录会停用旧名称；可配置 `catalogDescriptionMaxLength` 来限制每条描述的长度。
+ 
+ ## 目录
+ 
+@@ -86,7 +86,7 @@ agent 可以在会话期间发现并加载 skill。在首次请求前，如果
+ 
+ ### 调用边界
+ 
+-`/name` 手势监听器只扫描已认领的用户消息：若某个以空白为界、指名工作区目录中用户可调用 skill 的 token 出现，则把同一份 `<skill_content>` 渲染作为 `user` 角色的指令上下文注入，追加在该步骤所有其他注入之后。未知名称与用户不可调用的名称保持为普通行文。这是 `disable-model-invocation` skill 唯一的入口，目录与 `skill` 工具永不暴露这类 skill。
++`/name` 手势监听器只扫描已认领的用户消息：若某个指名工作区目录中用户可调用 skill 的 token 出现，则把同一份 `<skill_content>` 渲染作为 `user` 角色的指令上下文注入，追加在该步骤所有其他注入之后。该 token 起于文本开头、空白之后或非 ASCII 字符之后的斜杠，止于空白、文本结尾，或（非 ASCII 名称 + 非 ASCII 字符），并取其后最长且为目录条目前缀的名称，因此 `/教学-教学设计帮我备课` 调用的是 `教学-教学设计`。未知名称与用户不可调用的名称保持为普通行文。这是 `disable-model-invocation` skill 唯一的入口，目录与 `skill` 工具永不暴露这类 skill。
+ 
+ </details>
+ 
+diff --git a/packages/skill/tool-skill/src/index.ts b/packages/skill/tool-skill/src/index.ts
+index 243ef108a9..9141d385e5 100644
+--- a/packages/skill/tool-skill/src/index.ts
++++ b/packages/skill/tool-skill/src/index.ts
+@@ -174,6 +174,8 @@ export function apply(ctx: Context, config: Config = {}): void {
+   // cannot forge the gesture — and a token naming no user-invocable skill
+   // stays ordinary prose (the command registry is a different closed
+   // namespace, resolved client-side before a line ever becomes a prompt).
++  // Skill names accept letters and digits of any script, so a Chinese-named
++  // skill gestures like an ASCII one (`/教学-教学设计`).
+   // This is the only entry point for `disable-model-invocation` skills; the
+   // catalog and the `skill` tool below never see them.
+   ctx.on('agent/pre-step', async (
+@@ -182,10 +184,19 @@ export function apply(ctx: Context, config: Config = {}): void {
+   ): Promise<PreStepDecision> => {
+     const decision = await next()
+     if (decision.kind === 'reject') return decision
+-    const names = invokedSkillNames(messages)
+-    if (names.length === 0) return decision
++    const runs = invokedSkillRuns(messages)
++    if (runs.length === 0) return decision
+     signal.throwIfAborted()
+     const lookup = { cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent }
++    const catalog = await ctx.skills.list(lookup)
++    signal.throwIfAborted()
++    const registered = catalog.map(skill => skill.name)
++    const names: string[] = []
++    for (const run of runs) {
++      const name = resolveSkillRun(run, registered)
++      if (name === undefined || names.includes(name)) continue
++      names.push(name)
++    }
+     const injections: UserMessage[] = []
+     for (const name of names) {
+       const skill = await ctx.skills.get(name, lookup)
+@@ -402,32 +413,98 @@ function assertPositiveInteger(name: string, value: number, minimum = 1): void {
+ }
+ 
+ /**
+- * A whitespace-bounded `/name` token (the public skill-name grammar) anywhere
+- * in the text — the same word-boundary shape the transcript chip decoration
+- * uses, so a gesture reads as one wherever it sits in the sentence. A second
+- * `/` or any non-boundary character breaks the match, which keeps file paths
+- * (`/usr/bin`) and fractions (`5/8`) out.
++ * A `/name` gesture: the slash and the maximal run of name characters after
++ * it.
++ *
++ * The run holds letters and digits of any script joined by hyphens, so
++ * `教学-教学设计` is one run. The characters around the slash decide whether
++ * the run gestures: `opensSkillGesture` admits the slash that starts the text
++ * or follows whitespace or a non-ASCII character, and `endsSkillRun` admits
++ * the run that ends at whitespace, at the end of the text, or at a non-ASCII
++ * character after a non-ASCII run.
+  */
+-const SKILL_GESTURE = /(^|\s)\/([a-z0-9]+(?:-[a-z0-9]+)*)(?=\s|$)/g
++const SKILL_RUN = /\/([\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*)/gu
+ 
+ /**
+- * `/name` gesture tokens from the claimed user messages, deduplicated in
+- * first-seen order. Every text block of direct user input is scanned; no
+- * other source can forge a gesture.
++ * The name runs the claimed messages gesture with, deduplicated in first-seen
++ * order. Every text block of direct user input is scanned; no other source can
++ * forge a gesture.
+  * @param messages - the step's claimed batch.
+- * @returns candidate skill names, unvalidated against the registry.
++ * @returns delimited name runs, unvalidated against the registry.
+  */
+-function invokedSkillNames(messages: readonly UserMessage[]): string[] {
+-  const names: string[] = []
++function invokedSkillRuns(messages: readonly UserMessage[]): string[] {
++  const runs: string[] = []
+   for (const message of messages) {
+     if ((message.source as { kind?: unknown }).kind !== 'user') continue
+     for (const block of message.content) {
+       if (block.type !== 'text') continue
+-      for (const match of block.text.matchAll(SKILL_GESTURE)) {
+-        const name = match[2]
+-        if (name !== undefined && !names.includes(name)) names.push(name)
++      for (const match of block.text.matchAll(SKILL_RUN)) {
++        const run = match[1]
++        if (run === undefined) continue
++        if (!opensSkillGesture(block.text[match.index - 1])) continue
++        if (!endsSkillRun(run, block.text[match.index + match[0].length])) continue
++        if (!runs.includes(run)) runs.push(run)
+       }
+     }
+   }
+-  return names
++  return runs
++}
++
++/**
++ * Whether the character before a slash may open a gesture.
++ *
++ * Whitespace and any non-ASCII character may: Chinese text has no spaces
++ * around a name, while an ASCII word keeps `foo/bar` a path.
++ * @param character - the character before the slash; undefined at the start of the text.
++ * @returns whether the slash may open a gesture.
++ */
++function opensSkillGesture(character: string | undefined): boolean {
++  if (character === undefined) return true
++  if (/\s/u.test(character)) return true
++  return hasNonAscii(character)
++}
++
++/**
++ * Whether the character after a name run ends the gesture.
++ *
++ * Whitespace and the end of the text always end it. A non-ASCII character ends
++ * it only after a non-ASCII run, because Chinese text has no spaces:
++ * `教学-教学设计。` names a skill while `/x。` keeps `x` ordinary prose.
++ * @param run - the name run.
++ * @param following - the character after the run; undefined at the end of the text.
++ * @returns whether the run is delimited.
++ */
++function endsSkillRun(run: string, following: string | undefined): boolean {
++  if (following === undefined) return true
++  if (/\s/u.test(following)) return true
++  return hasNonAscii(run) && hasNonAscii(following)
++}
++
++/**
++ * The registered skill name a name run gestures with.
++ *
++ * The longest registered name that prefixes the run wins, so
++ * `教学-教学设计帮我备课` names `教学-教学设计`. A tail carrying ASCII letters or
++ * digits ends the name instead of extending it, so `/demox` names no skill.
++ * @param run - the name run.
++ * @param names - the registered skill names.
++ * @returns the resolved skill name, or undefined when the run names none.
++ */
++function resolveSkillRun(run: string, names: readonly string[]): string | undefined {
++  let resolved: string | undefined
++  for (const name of names) {
++    if (!run.startsWith(name)) continue
++    if (/[A-Za-z0-9]/u.test(run.slice(name.length))) continue
++    if (resolved === undefined || name.length > resolved.length) resolved = name
++  }
++  return resolved
++}
++
++/**
++ * Whether a string holds a character outside ASCII.
++ * @param value - the string to inspect.
++ * @returns whether the string holds a non-ASCII character.
++ */
++function hasNonAscii(value: string): boolean {
++  return /[^\x00-\x7F]/u.test(value)
+ }
+diff --git a/packages/skill/tool-skill/tests/tool-skill.spec.ts b/packages/skill/tool-skill/tests/tool-skill.spec.ts
+index e3362cda0a..ece83ceb01 100644
+--- a/packages/skill/tool-skill/tests/tool-skill.spec.ts
++++ b/packages/skill/tool-skill/tests/tool-skill.spec.ts
+@@ -1015,6 +1015,7 @@ describe('user-explicit invocation injection', () => {
+     await writePolicySkill(skillsRoot, 'hidden-demo', 'User-only demo', 'disable-model-invocation: true', 'Say the magic word: PINEAPPLE.')
+     await writePolicySkill(skillsRoot, 'shared-skill', 'Ordinary skill', '', 'Shared instructions.')
+     await writePolicySkill(skillsRoot, 'model-only-skill', 'Model only', 'user-invocable: false', 'Model-only instructions.')
++    await writePolicySkill(skillsRoot, '教学-教学设计', '为一节课设计教学方案', '', '教学设计正文。')
+     const ctx = await setup(home)
+     return { ctx, agent: agentForCwd(home) }
+   }
+@@ -1126,4 +1127,25 @@ describe('user-explicit invocation injection', () => {
+       .map(message => (message.source as { name: string }).name)
+     expect(invoked).toEqual(['shared-skill'])
+   })
++
++  it('injects a skill named in a non-ASCII script, with or without a trailing space', async () => {
++    const { ctx, agent } = await invokeHarness()
++    const decision = await proposeStep(ctx, agent, [gesture('/教学-教学设计帮我备一节课')])
++    if (decision.kind !== 'enter') throw new Error('expected enter')
++    const injection = decision.messages.find(message =>
++      (message.source as { kind?: string }).kind === 'skill-invocation')
++    expect(injection?.source).toMatchObject({ kind: 'skill-invocation', name: '教学-教学设计', form: 'instructions' })
++    const block = injection?.content[0]
++    if (block?.type !== 'text') throw new Error('expected text injection')
++    expect(block.text).toContain('<skill_content name="教学-教学设计">')
++    expect(block.text).toContain('教学设计正文。')
++  })
++
++  it('does not let a longer ASCII token name a skill', async () => {
++    const { ctx, agent } = await invokeHarness()
++    const decision = await proposeStep(ctx, agent, [gesture('/shared-skillish')])
++    if (decision.kind !== 'enter') throw new Error('expected enter')
++    expect(decision.messages.some(message =>
++      (message.source as { kind?: string }).kind === 'skill-invocation')).toBe(false)
++  })
+ })

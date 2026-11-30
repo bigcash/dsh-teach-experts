@@ -23,6 +23,8 @@
 const USER_PROFILE_NS = 'teachExpertsProfile'
 /** 宿主读写接口。 */
 const USER_PROFILE_API = '/api/dsh-teach-experts/profile'
+/** 宿主读学情档案的接口。 */
+const XUEQING_API = '/api/dsh-teach-experts/xueqing'
 
 /** 文案（中英各一套）。 */
 const USER_PROFILE_DICT = {
@@ -54,6 +56,13 @@ const USER_PROFILE_DICT = {
     saveFailed: '保存失败，请重试。',
     semesterFirst: '上学期',
     semesterSecond: '下学期',
+    xueqingTitle: '学情档案',
+    xueqingHint: '教学专家（教学- 开头的技能）用到学情时，会把这份档案一起带进上下文；档案由「教学-学情分析」写回，跨会话保留。',
+    xueqingPath: '文件位置',
+    xueqingMissing: '还没有学情档案：让「教学-学情分析」跑一次就会生成。',
+    xueqingUpdated: '最后更新',
+    xueqingRefresh: '刷新',
+    xueqingFailed: '读取学情档案失败。',
   },
   en: {
     nav: 'Me',
@@ -83,6 +92,13 @@ const USER_PROFILE_DICT = {
     saveFailed: 'Could not save — try again.',
     semesterFirst: 'First semester',
     semesterSecond: 'Second semester',
+    xueqingTitle: 'Learning profile',
+    xueqingHint: 'Whenever a teaching expert (a skill named 教学-…) needs the learning situation, this archive is added to the context. The 「教学-学情分析」 skill writes it back, and it survives across sessions.',
+    xueqingPath: 'File',
+    xueqingMissing: 'No archive yet — run 「教学-学情分析」 once and it will be created.',
+    xueqingUpdated: 'Last updated',
+    xueqingRefresh: 'Refresh',
+    xueqingFailed: 'Could not load the learning profile.',
   },
 }
 
@@ -350,6 +366,25 @@ function userProfileSection(props) {
   const [status, setStatus] = React.useState('loading')
   const [saving, setSaving] = React.useState(false)
   const [notice, setNotice] = React.useState(null)
+  const [xueqing, setXueqing] = React.useState(null)
+
+  /** 读一次学情档案（路径、更新时间、正文）。 */
+  const loadXueqing = React.useCallback(() => {
+    const controller = new AbortController()
+    fetch(XUEQING_API, { credentials: 'same-origin', signal: controller.signal })
+      .then((response) => response.json())
+      .then((payload) => {
+        if (payload && payload.ok === true) setXueqing(payload.value)
+        else setXueqing({ exists: false, path: '', text: '' })
+      })
+      .catch((error) => {
+        if (error?.name === 'AbortError') return
+        setXueqing({ exists: false, path: '', text: '', failed: true })
+      })
+    return () => controller.abort()
+  }, [])
+
+  React.useEffect(loadXueqing, [loadXueqing])
 
   React.useEffect(() => {
     let alive = true
@@ -488,6 +523,40 @@ function userProfileSection(props) {
     'system'), 'system'))
 
   children.push(React.createElement('div', { className: 'dsh-user-profile__grid', key: 'grid' }, fields))
+
+  // ── 学情档案：跨会话保留的本班学情，由「教学-学情分析」写回 ──
+  const xueqingChildren = []
+  xueqingChildren.push(React.createElement('div', { className: 'dsh-user-profile__xueqingHead', key: 'xqHead' },
+    React.createElement('h3', { className: 'dsh-user-profile__xueqingTitle' }, t('xueqingTitle')),
+    React.createElement('button', {
+      type: 'button',
+      className: 'dsh-user-profile__xueqingRefresh',
+      onClick: () => { loadXueqing() },
+    }, t('xueqingRefresh')),
+  ))
+  xueqingChildren.push(React.createElement('p', { className: 'dsh-user-profile__hint', key: 'xqHint' }, t('xueqingHint')))
+  if (xueqing === null) {
+    xueqingChildren.push(React.createElement('p', { className: 'dsh-user-profile__hint', key: 'xqLoading' }, t('loading')))
+  } else if (xueqing.failed === true) {
+    xueqingChildren.push(React.createElement('p', { className: 'dsh-user-profile__error', role: 'alert', key: 'xqError' }, t('xueqingFailed')))
+  } else {
+    xueqingChildren.push(React.createElement('p', { className: 'dsh-user-profile__xueqingPath', key: 'xqPath' },
+      React.createElement('span', { className: 'dsh-user-profile__xueqingLabel' }, `${t('xueqingPath')}：`),
+      React.createElement('code', { className: 'dsh-user-profile__xueqingCode' }, xueqing.path ?? ''),
+    ))
+    if (xueqing.exists !== true) {
+      xueqingChildren.push(React.createElement('p', { className: 'dsh-user-profile__hint', key: 'xqMissing' }, t('xueqingMissing')))
+    } else {
+      const updated = xueqing.updatedAt === undefined ? '' : new Date(xueqing.updatedAt).toLocaleString()
+      xueqingChildren.push(React.createElement('p', { className: 'dsh-user-profile__xueqingMeta', key: 'xqMeta' },
+        `${t('xueqingUpdated')}：${updated}`))
+      const preview = (xueqing.text ?? '').trim().slice(0, 600)
+      if (preview !== '') {
+        xueqingChildren.push(React.createElement('pre', { className: 'dsh-user-profile__xueqingPreview', key: 'xqPreview' }, preview))
+      }
+    }
+  }
+  children.push(React.createElement('section', { className: 'dsh-user-profile__xueqing', key: 'xueqing' }, xueqingChildren))
   children.push(React.createElement('div', { className: 'dsh-user-profile__foot', key: 'foot' },
     notice === null
       ? null

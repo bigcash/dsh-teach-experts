@@ -21,16 +21,27 @@
 
 ## 安装
 
-它是 DSH 的 **profile bundle**：装到某个 profile 的 `node_modules` 里，并把包名写进
-该 profile 的 `dsh.profile.bundles`。
+这个项目里有三样东西，各装各的：
+
+| 装什么 | 装到哪 | 干什么 |
+| --- | --- | --- |
+| **插件**（npm 包） | profile 的 `node_modules` + `dsh.profile.bundles` | 快捷条、「我的」页面、接口、自动注入 |
+| **16 个教学技能** | `~/.dsh/skills` | 快捷条上摆的那 16 个专家（技能本身是用户数据，不进 npm 包） |
+| **内核补丁**（可选） | DSH 检出 | 让内核认中文技能名；不打补丁也能装，只是中文名可能不被内核接受 |
 
 ```sh
-# 1. 装进 profile（profile 名字按你自己的来）
+# 1. 装插件（profile 名字按你自己的来）
 cd ~/.dsh/profiles/web
 pnpm add dsh-teach-experts
 
 # 2. 在 profile 的 package.json 里把包名加进 bundles
 #    "dsh": { "profile": { "bundles": ["dsh-teach-experts"] } }
+
+# 3. 装 16 个教学技能（装到 ~/.dsh/skills）
+node scripts/install-skills.mjs
+
+# 4.（可选）给 DSH 检出打中文技能名的补丁
+./scripts/apply-core-patch.sh /绝对路径/deepseek-harness
 ```
 
 也可以直接从源码目录链过去（开发时用这个）：
@@ -52,7 +63,8 @@ pnpm add link:/绝对路径/dsh-teach-experts
 | 左键一点 | 把 `/<技能名> ` 插进**当前对话**的输入框，并把焦点还给输入框（**不自动发送**） |
 | 「我的」设置页（浏览器半边） | 挂在 `settings.section` 槽位上，id `profile`，order `-9`（排在「账号与余额」后面） |
 | 个人信息接口（宿主半边） | `GET /api/dsh-teach-experts/profile` 读、`POST` 同一个路径写 |
-| 自动注入（宿主半边） | 对话里用到教学专家时，把「我的」里的信息一并注入这一轮的上下文 |
+| 学情档案接口（宿主半边） | `GET /api/dsh-teach-experts/xueqing` 读档案（路径、更新时间、正文） |
+| 自动注入（宿主半边） | 对话里用到教学专家时，把「我的」里的信息**和最新学情档案**一并注入这一轮的上下文 |
 
 界面位置靠 CSS 完成：快捷条默认 `display: none`，只有新会话阶段
 （content 根节点 `data-content-phase="hero"`）才显示，并用 flex `order` 把它排到
@@ -64,6 +76,33 @@ pnpm add link:/绝对路径/dsh-teach-experts
 默认工作区  标准模式            ← 工作区行（order 1）
 描述你想要构建的内容…           ← 输入卡（order 2）
 ```
+
+## 16 个教学专家
+
+快捷条上摆的就是这 16 个技能（装在 `~/.dsh/skills`，本项目的 `skills/` 里带着一份）：
+
+| 技能 | 干什么 |
+| --- | --- |
+| `教学-创意教学` | 把课上得更有趣、更愿意动、更容易落地（抓—做—撑—换—收） |
+| `教学-公开课设计` | 从「要上什么」到「现场能上好、赛后说得清」的全链路 |
+| `教学-家校共育` | 家长沟通、家访、家长会、家校共育与心理危机识别转介 |
+| `教学-教师成长` | 一学期几个可验证的成长任务，把成长沉淀成档案 |
+| `教学-教学设计` | 一节课的教学设计：五源统一分析 → HTML → Word → 课件 |
+| `教学-教育论文写作` | 从教学困惑到课题、论文、查重降重、投稿 |
+| `教学-课件生成` | 教学计划或课堂思路 → 可直接用的 PPT |
+| `教学-快乐工作` | 职业倦怠的觉察与自救，做得动的一步 |
+| `教学-说课磨课` | 上台前把课「演一遍」：说课稿、板书、试讲迭代 |
+| `教学-校本教研` | 校本教研的四个节点与五类任务的走法 |
+| `教学-学情分析` | 成绩与观察 → 可执行的教学安排，并写回学情档案 |
+| `教学-学生评语` | 学生评语、操行评语、批量评语与成长记录 |
+| `教学-知识图谱` | 教学知识图谱：知识层级、依赖关系、学情薄弱点 |
+| `教学-自我管理` | 时间与精力的分配、边界与恢复 |
+| `教学-PPT生成` | 从内容到 PPT 演示文稿 |
+| `教学-Word文档生成` | 从内容到可编辑的 Word 文档 |
+
+> 技能是**用户数据**，不进 npm 包（`files` 只放插件本体）。装法：
+> `node scripts/install-skills.mjs`。快捷条上摆的是**当前环境里实际装着的** `教学-*`
+> 技能——多装几个，条子就长几个。
 
 ## 「我的」页面
 
@@ -112,6 +151,26 @@ pnpm add link:/绝对路径/dsh-teach-experts
 
 ![自动注入](docs/auto-inject.png)
 
+## 学情档案：跨会话的本班学情
+
+用到学情的技能（学情分析、教学设计、说课磨课、创意教学……）把结论写回一份**本地的
+Markdown 档案**，这份档案跨会话保留，并且会被自动带进每一次用到教学专家的上下文。
+
+```
+~/.dsh/profiles/web/user-profile/xueqing.md   ← 学情档案（与「我的」同目录）
+```
+
+| 环节 | 谁来做 | 怎么做的 |
+| --- | --- | --- |
+| **写** | 「教学-学情分析」（其余技能在本轮学到新学情时也写） | `python scripts/xueqing.py save --input 草稿.md`——整体重写、按分区限容、自动留 `xueqing.bak.md` |
+| **存** | 脚本 | 默认落在 profile 数据目录（不在技能目录里，技能更新不会覆盖它）；脚本不传 `--path` 时自动找这个位置 |
+| **读** | 插件 | `GET /api/dsh-teach-experts/xueqing` 读出路径、更新时间、正文 |
+| **用** | 插件 | 用到教学专家时，把档案包在 `<learning_profile>…</learning_profile>` 里注入上下文（最多 4000 字） |
+| **看** | 「我的」页面 | 页面下方有「学情档案」一节：文件位置、最后更新时间、正文预览、刷新按钮 |
+
+> 档案不在这轮里出现也不会丢——它落在磁盘上，不在会话里。换会话、换对话、重启 DSH
+> 都还在。档案为空时既不注入也不显示内容（页面会提示还没有档案）。
+
 ## 数据存放在哪里
 
 存在 **profile 目录里、与配置文件同级的一个目录**中：
@@ -119,7 +178,8 @@ pnpm add link:/绝对路径/dsh-teach-experts
 ```
 ~/.dsh/profiles/web/cordis.patch.yml          ← 配置文件（设置页「打开配置文件」打开的就是它）
 ~/.dsh/profiles/web/user-profile/              ← 与配置文件同级的目录
-~/.dsh/profiles/web/user-profile/user-profile.json   ← 数据文件
+~/.dsh/profiles/web/user-profile/user-profile.json   ← 「我的」的数据文件
+~/.dsh/profiles/web/user-profile/xueqing.md          ← 学情档案
 ```
 
 目录名沿用合并前的 `user-profile`（本插件由 `dsh-teach-experts` + `dsh-user-profile`
@@ -129,7 +189,8 @@ pnpm add link:/绝对路径/dsh-teach-experts
 
 ## 加载交给内核，这个包只管清单
 
-教学专家的技能名是中文（`教学-教学设计`、`教学-学生评语`……）。DSH 内核现在接受中文名：
+教学专家的技能名是中文（`教学-教学设计`、`教学-学生评语`……）。DSH 内核接受中文名——
+但**要打过补丁的版本**（补丁在本项目的 `patches/` 里，见下面的说明）：
 
 - 注册时：`SKILL_NAME = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u`——中文名会被正常登记，
   也就出现在 `skills.list` 里；
@@ -138,11 +199,52 @@ pnpm add link:/绝对路径/dsh-teach-experts
   <skill_instructions>…</skill_instructions></skill_content>` 形状注入这一轮。
 
 所以这个包的宿主半边只做三件事：把内核注册表里 `教学-*` 的条目送到浏览器端的快捷条；
-读写「我的」；在用到教学专家时把「我的」注入上下文。加载、手势、注入顺序（背景在前、
-要执行的材料在后）都由内核负责，模型侧也能用 `skill` 工具自己挑起某个教学专家。
+读写「我的」与学情档案；在用到教学专家时把「我的」和学情档案注入上下文。加载、手势、
+注入顺序（背景在前、要执行的材料在后）都由内核负责，模型侧也能用 `skill` 工具自己挑起
+某个教学专家。
 
 清单里的 `tags` 不在内核摘要里（内核只暴露 `metadata`），所以宿主半边会从技能自己的
 SKILL.md frontmatter 读一次 `tags`，只为面板上的标签。
+
+### 内核补丁：让 DSH 认中文技能名
+
+上游内核原本只认 ASCII 的 kebab-case 技能名：
+
+```ts
+// 上游
+const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+```
+
+「教学-教学设计」这种名字注册不进去，也就用不了 `/教学-教学设计` 手势。补丁把语法放宽成
+「连字符分隔的字母与数字段」——ASCII 名照旧，中文名也能用：
+
+```ts
+// 打完补丁
+const SKILL_NAME = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u
+```
+
+补丁动了这些地方：
+
+| 文件 | 改了什么 |
+| --- | --- |
+| `packages/skill/skill/src/index.ts` | 技能名的语法放宽（注册时的校验） |
+| `packages/skill/tool-skill/src/index.ts` | 技能工具里的名字解析与提示 |
+| `packages/skill/skill-filesystem/**` | 从磁盘发现技能时的名字校验 |
+| `packages/client/ui-skill/src/client/user-text-rules.ts` | 浏览器端 `/名字` 手势的识别 |
+| `packages/extensions/tool-cordis/src/api-catalog.ts` | 工具目录里的技能名说明 |
+| `docs/subsystems/skills*` | 文档 |
+
+补丁基线：`deepseek-harness @ 687f282e86`。打补丁：
+
+```sh
+./scripts/apply-core-patch.sh /绝对路径/deepseek-harness
+```
+
+脚本会先 `--check` 再打；已经打过就跳过；基线不一样会提示手动合。打完补丁要让宿主重新
+构建（`packages/skill`、`packages/client/ui-skill` 都在构建产物里）并重启 DSH。
+
+> 补丁随项目一起发，但不随 npm 包走（`files` 只放插件本体）——要中文名支持就自己打一下，
+> 脚本在仓库里。
 
 ### 清单按作用域读
 
@@ -176,11 +278,18 @@ dsh-teach-experts/
 ├── cordis.patch.yml      # 往 loader 里插一行 ui-教学专家
 ├── build.mjs             # 宿主半边抄进 lib/index.js，浏览器半边打成 lib/client.js
 ├── verify-merge.mjs      # 自检：宿主导出形状 + 浏览器两半都挂上（含过渡期）
-├── verify-host.mjs       # 自检：清单接口、个人信息读写、两条自动注入路径
+├── verify-host.mjs       # 自检：清单接口、个人信息读写、学情档案、两条自动注入路径
 ├── lib/
-│   ├── index.js          # 宿主半边（生成物）：清单接口 + 个人信息接口 + 自动注入
+│   ├── index.js          # 宿主半边（生成物）：清单 + 个人信息 + 学情档案接口 + 自动注入
 │   └── client.js         # 浏览器端 bundle（生成物）
 ├── docs/                 # README 用的截图
+├── scripts/
+│   ├── install-skills.mjs    # 把 skills/ 里的 16 个教学技能装进 ~/.dsh/skills
+│   └── apply-core-patch.sh   # 给 DSH 检出打「支持中文技能名」的补丁
+├── patches/
+│   └── dsh-chinese-skill-names.patch   # 内核改造：技能名允许中文
+├── skills/               # 16 个教学技能（用户数据，不进 npm 包）
+│   ├── 教学-教学设计/ … 教学-学情分析/ …
 └── src/
     ├── host/index.js     # 宿主半边源码（ESM）
     └── client/

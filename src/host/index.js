@@ -23,7 +23,7 @@
  * 技能文件自己的 frontmatter 读一次，只为面板上的标签。
  */
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 /**
@@ -59,8 +59,12 @@ const PROFILE_API_PATH = '/api/dsh-teach-experts/profile'
  * 读到的还是同一份数据，不会因为接口改名而变成「读取个人信息失败」。
  */
 const LEGACY_PROFILE_API_PATH = '/api/dsh-user-profile/profile'
+/** 浏览器端读学情档案的接口路径。 */
+const XUEQING_API_PATH = '/api/dsh-teach-experts/xueqing'
 /** 教学专家的前缀：技能名以它开头。 */
 const TEACH_PREFIX = '教学-'
+/** 管着学情档案的技能名（档案放在它旁边，或由它写回 profile 数据目录）。 */
+const XUEQING_SKILL = '教学-学情分析'
 
 /**
  * 与配置文件同级的目录名（「我的」的数据目录）。
@@ -70,10 +74,19 @@ const TEACH_PREFIX = '教学-'
 const DATA_DIR_NAME = 'user-profile'
 /** 数据文件名。 */
 const DATA_FILE_NAME = 'user-profile.json'
+/**
+ * 学情档案的文件名。
+ *
+ * 它和「我的」的个人信息放在同一个目录里（profile 目录内、配置文件旁边）：
+ * 落在磁盘上而不是会话里，所以换会话、换对话都还在（跨会话）。
+ */
+const XUEQING_FILE_NAME = 'xueqing.md'
 /** 请求体上限（表单正文很小）。 */
 const MAX_BODY_BYTES = 512 * 1024
 /** 注入消息的来源标识：界面据此把它渲染成一行「上下文注入」。 */
 const PROFILE_SOURCE_KIND = 'user-profile'
+/** 注入给模型的学情正文上限（超出部分截断并注明）。 */
+const MAX_XUEQING_CHARS = 4000
 
 /**
  * `/name` 手势的语法：斜杠 + 名字串（Unicode 字母与数字，用连字符相连）。
@@ -290,6 +303,32 @@ function hasTeachGesture(messages) {
 }
 
 /**
+ * 把学情档案渲染成给模型看的正文。
+ *
+ * 档案是「教学-学情分析」等技能写回的本班学情结论，放在 profile 的数据目录里，
+ * 跨会话保留；这里把它和「我的」一起注入，用到教学专家的每一轮都能接着上次的
+ * 学情往下走。档案为空或读不出来时不注入这一段。
+ * @param {string} text - 档案正文。
+ * @returns {{text: string, section: {name: string, text: string}}|undefined} 渲染结果；档案为空时为 undefined。
+ */
+function renderXueqing(text) {
+  const body = (text ?? '').trim()
+  if (body === '') return undefined
+  const clipped = body.length > MAX_XUEQING_CHARS
+  const content = clipped ? `${body.slice(0, MAX_XUEQING_CHARS)}\n…（档案较长，已截断）` : body
+  return {
+    text: [
+      '<learning_profile>',
+      '以下是当前班级的最新学情档案（由「教学-学情分析」等技能写回，跨会话保留）。',
+      '请优先采用这里的结论，不要重复询问已经记录过的问题；本轮了解到的新学情请写回该档案。',
+      content,
+      '</learning_profile>',
+    ].join('\n'),
+    section: { name: '学情档案', text: content },
+  }
+}
+
+/**
  * 造一条承载个人信息的用户消息。
  *
  * 不引 DSH 的包：link 安装的插件解析不到它们，消息形状照着
@@ -365,6 +404,46 @@ export function apply(ctx) {
     return value
   }
 
+  // ── 学情档案的读写 ──
+  //
+  // 档案是「教学-学情分析」等技能写回的本班学情结论（Markdown），和「我的」的
+  // 个人信息同目录：<profile>/user-profile/xueqing.md。落在磁盘上，所以跨会话。
+  //
+  // 老版本把档案放在技能自己的目录里（<skill>/xueqing.md）；技能更新会覆盖那个
+  // 目录，所以现在以 profile 数据目录为准，老位置只在档案还没迁移时兜底读一次。
+  const xueqingFile = join(dataDir, XUEQING_FILE_NAME)
+
+  /** 老位置：技能目录里的 xueqing.md（通过技能注册表找技能目录）。 */
+  const legacyXueqingFile = async () => {
+    try {
+      const skills = await scopedSkills(ctx, ctx.skills ?? ctx.get?.('skills'))
+      for (const skill of skills) {
+        if (skill?.name !== XUEQING_SKILL) continue
+        if (typeof skill.path !== 'string') continue
+        return join(dirname(skill.path), XUEQING_FILE_NAME)
+      }
+    } catch (error) {
+      ctx.logger.warn('教学专家: xueqing fallback lookup failed: %s', error)
+    }
+    return undefined
+  }
+
+  const readXueqing = async () => {
+    const candidates = [xueqingFile]
+    const legacy = await legacyXueqingFile()
+    if (legacy !== undefined && legacy !== xueqingFile) candidates.push(legacy)
+    for (const path of candidates) {
+      try {
+        const text = await readFile(path, 'utf8')
+        const info = await stat(path)
+        return { path, canonicalPath: xueqingFile, exists: true, updatedAt: info.mtime.toISOString(), text }
+      } catch (error) {
+        if (error?.code !== 'ENOENT') ctx.logger.warn('教学专家: xueqing read failed: %s', error)
+      }
+    }
+    return { path: xueqingFile, canonicalPath: xueqingFile, exists: false, updatedAt: undefined, text: '' }
+  }
+
   // ── 接口一：教学专家清单（GET） ──
   const skillsHandle = async () => {
     const experts = await teachingExperts(ctx)
@@ -391,6 +470,16 @@ export function apply(ctx) {
       return json(405, { ok: false, error: 'method-not-allowed' })
     } catch (error) {
       ctx.logger.error('教学专家: profile request failed: %s', error)
+      return json(500, { ok: false, error: String(error?.message ?? error) })
+    }
+  }
+
+  // ── 接口三：学情档案（GET 读） ──
+  const xueqingHandle = async () => {
+    try {
+      return json(200, { ok: true, value: await readXueqing() })
+    } catch (error) {
+      ctx.logger.error('教学专家: xueqing request failed: %s', error)
       return json(500, { ok: false, error: String(error?.message ?? error) })
     }
   }
@@ -441,6 +530,7 @@ export function apply(ctx) {
 
   registerRoute(SKILLS_API_PATH, ['GET', 'HEAD'], skillsHandle, '教学专家: skills API')
   registerRoute(PROFILE_API_PATH, ['GET', 'HEAD', 'POST'], profileHandle, '教学专家: profile API')
+  registerRoute(XUEQING_API_PATH, ['GET', 'HEAD'], xueqingHandle, '教学专家: xueqing API')
   // 旧插件的路径也留着（同一个处理函数），浏览器里还挂着旧的那半边时它照样能用。
   registerRoute(LEGACY_PROFILE_API_PATH, ['GET', 'HEAD', 'POST'], profileHandle, '教学专家: legacy profile API')
 
@@ -473,14 +563,18 @@ export function apply(ctx) {
     const viaTool = teachAgents.has(agent)
     if (!viaTool && !hasTeachGesture(messages)) return decision
     teachAgents.delete(agent)
-    const rendered = renderProfile(await read())
-    if (rendered === undefined) return decision
-    // 同一会话里内容没变就不重复注入；用户改了「我的」之后文本会变，会补一条新的。
-    if (injectedProfiles.get(agent) === rendered.text) return decision
-    injectedProfiles.set(agent, rendered.text)
+    const profile = renderProfile(await read())
+    const xueqing = renderXueqing((await readXueqing()).text)
+    // 「我的」和学情档案都是空的时没什么可注入的。
+    if (profile === undefined && xueqing === undefined) return decision
+    const text = [profile?.text, xueqing?.text].filter((part) => part !== undefined).join('\n\n')
+    // 同一会话里内容没变就不重复注入；用户改了「我的」或学情更新后文本会变，会补一条新的。
+    if (injectedProfiles.get(agent) === text) return decision
+    injectedProfiles.set(agent, text)
+    const sections = [...(profile?.sections ?? []), ...(xueqing === undefined ? [] : [xueqing.section])]
     return {
       ...decision,
-      messages: [...decision.messages, createProfileMessage(rendered)],
+      messages: [...decision.messages, createProfileMessage({ text, sections })],
     }
   })
 }

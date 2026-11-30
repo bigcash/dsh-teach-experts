@@ -234,3 +234,80 @@ select.dsh-user-profile__control {
   opacity: .6;
   cursor: default;
 }
+
+/* ── 学情档案 ── */
+.dsh-user-profile__xueqing {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 0.5px solid var(--dsw-alias-border-l2, #494949);
+}
+
+.dsh-user-profile__xueqingHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dsh-user-profile__xueqingTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary, #f2f2f2);
+}
+
+.dsh-user-profile__xueqingRefresh {
+  padding: 4px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2, #494949);
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-layer-1, transparent);
+  color: var(--dsw-alias-label-secondary, #b9b9b9);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+
+.dsh-user-profile__xueqingRefresh:hover {
+  background: var(--dsw-interactive-bg-hover, rgba(255, 255, 255, 0.06));
+  color: var(--dsw-alias-brand-primary, #4176e6);
+  border-color: var(--dsw-alias-brand-primary, #4176e6);
+}
+
+.dsh-user-profile__xueqingPath {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary, #b9b9b9);
+  word-break: break-all;
+}
+
+.dsh-user-profile__xueqingLabel {
+  margin-right: 4px;
+}
+
+.dsh-user-profile__xueqingCode {
+  font-family: var(--dsw-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  color: var(--dsw-alias-label-primary, #f2f2f2);
+}
+
+.dsh-user-profile__xueqingMeta {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary, #b9b9b9);
+}
+
+.dsh-user-profile__xueqingPreview {
+  margin: 10px 0 0;
+  padding: 12px;
+  max-height: 220px;
+  overflow: auto;
+  border: 0.5px solid var(--dsw-alias-border-l2, #494949);
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-layer-1, transparent);
+  color: var(--dsw-alias-label-secondary, #b9b9b9);
+  font-family: var(--dsw-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

@@ -1,7 +1,7 @@
 {
   "name": "dsh-teach-experts",
-  "version": "1.1.0",
-  "description": "教学专家 for DeepSeek Harness: 新会话界面「探索未至之境」标题下方的 教学-* 技能快捷条 + 「我的」设置页（个人教学信息，用到教学专家时自动注入上下文）",
+  "version": "1.2.0",
+  "description": "教学专家 for DeepSeek Harness: 新会话界面「探索未至之境」标题下方的 教学-* 技能快捷条 + 「我的」设置页（个人教学信息）与跨会话学情档案（用到教学专家时自动注入上下文）",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -18,7 +18,10 @@
     }
   },
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "verify": "node verify-merge.mjs && node verify-host.mjs",
+    "install:skills": "node scripts/install-skills.mjs",
+    "patch:core": "bash scripts/apply-core-patch.sh"
   },
   "files": [
     "cordis.patch.yml",
@@ -31,7 +34,9 @@
     "dsh",
     "teaching",
     "skill",
-    "user-profile"
+    "user-profile",
+    "xueqing",
+    "chinese-skill-name"
   ],
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.1 <5.0.0",
