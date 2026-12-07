@@ -21,6 +21,13 @@
 
 ## 安装
 
+### 完整下载
+
+下载已安装本项目插件的deepseek harness 客户端文件（[bai度网盘](https://pan.baidu.com/s/1jcs5Ns_N47nCTKL_4_e-mg) [r2ut] [kua克网盘](https://pan.quark.cn/s/913e87ba8745) [bY9L]），解压后可直接双击`启动 DSH 教学版.cmd`打开，需做以下配置：
+
+1. 点击左下角登录deepseek账号，确保自己账号下有剩余可用token（deepseek刚注册时有免费token，过期后需付费使用了）。也可配置其他公司的token plan，不会配置可以问大模型。
+2. 登录成功后，在“设置”→“我的”，编辑个人相关信息。注意：学情不必处理，该内容由dsh自行更新维护。
+
 这个项目里有三样东西，各装各的：
 
 | 装什么 | 装到哪 | 干什么 |
